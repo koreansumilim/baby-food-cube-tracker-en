@@ -1,0 +1,27 @@
+{
+  "name": "CubeShelf — Baby Food Cube & Freezer Tracker",
+  "short_name": "CubeShelf",
+  "description": "Keep baby food cubes in first-in, first-out order with a D-day traffic light, and log intake, 3-day allergy trials, and a pediatrician-ready summary",
+  "lang": "en",
+  "dir": "ltr",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#FBF8F0",
+  "theme_color": "#FBF8F0",
+  "icons": [
+    {
+      "src": "icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}

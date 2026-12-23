@@ -1,0 +1,537 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#FBF8F0">
+  <title>CubeShelf — Baby Food Cube &amp; Freezer Inventory Tracker | Free Baby Food Log</title>
+  <meta name="description" content="Organize baby food cubes and freezer portions with a FIFO D-day traffic light (red / amber / green). Log cubes taken separately from how much baby actually ate (ate all / half / a little / refused). 3-day allergy trial, pediatrician-ready summary &amp; CSV, copy-ready daily menu and shopping list, JSON backup. Free, no login, no install — everything stays in your browser's localStorage.">
+  <meta name="keywords" content="baby food cube tracker, baby food freezer inventory, homemade baby food storage, freezer inventory tracker, baby food FIFO, baby food d-day, baby food log, 3-day allergy trial, baby food allergy tracker, pediatrician food diary, baby food CSV, baby food labels, baby food portions, freezer organizer, free baby food app, CubeShelf">
+  <meta name="author" content="koreansumilim.github.io">
+  <meta name="robots" content="index, follow">
+  <meta name="google-site-verification" content="mgAqCzNkf-Hafx-MFRhesnmiX5JUXHTx2pTtI01GIb0" />
+  <link rel="canonical" href="https://koreansumilim.github.io/baby-food-cube-tracker-en/">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="CubeShelf">
+  <meta property="og:locale" content="en_US">
+  <meta property="og:title" content="CubeShelf — Baby Food Cube &amp; Freezer Inventory Tracker">
+  <meta property="og:description" content="Keep baby food cubes in first-in, first-out order with a D-day traffic light, and log what you take separately from how much baby ate. 3-day allergy trial, pediatrician-ready CSV, shareable menu, JSON backup — free.">
+  <meta property="og:url" content="https://koreansumilim.github.io/baby-food-cube-tracker-en/">
+  <meta property="og:image" content="https://koreansumilim.github.io/baby-food-cube-tracker-en/previews/og.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="CubeShelf — baby food cubes, labeled and sorted at a glance">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="CubeShelf — Baby Food Cube &amp; Freezer Inventory Tracker">
+  <meta name="twitter:description" content="FIFO D-day traffic light for baby food cubes, separate taken-vs-eaten logging, 3-day allergy trial, and a pediatrician-ready CSV. Free web tool.">
+  <meta name="twitter:image" content="https://koreansumilim.github.io/baby-food-cube-tracker-en/previews/og.png">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="CubeShelf">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <link rel="stylesheet" href="styles.css">
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "WebApplication",
+      "name": "CubeShelf — Baby Food Cube & Freezer Inventory Tracker",
+      "url": "https://koreansumilim.github.io/baby-food-cube-tracker-en/",
+      "applicationCategory": "LifestyleApplication",
+      "operatingSystem": "Web",
+      "inLanguage": "en-US",
+      "isAccessibleForFree": true,
+      "offers": {
+        "@type": "Offer",
+        "price": "0",
+        "priceCurrency": "USD"
+      },
+      "description": "A free inventory tracker for baby food cubes and freezer portions. Sort cubes first-in, first-out with a D-day traffic light, log cubes taken separately from how much baby ate, run a 3-day allergy trial with a pediatrician-ready summary and CSV, share today's menu and shopping list, and back up to JSON. Records stay in browser localStorage only.",
+      "featureList": [
+        "Log cubes taken separately from how much baby actually ate (ate all, half, a little, refused)",
+        "3-second Undo toast and restore list for finished or deleted foods",
+        "D-2 red, D-4 amber, plenty green traffic light with first-in, first-out (FIFO) sorting",
+        "7-day guideline or 14-day home storage limit selector",
+        "Category colors for grains, protein, veggies, fruit, and snacks, plus direct fresh foods",
+        "3-day allergy trial with one-screen pediatrician summary and CSV download",
+        "JSON backup and restore, plus one-tap copy of today's menu and this week's shopping list"
+      ]
+    },
+    {
+      "@type": "FAQPage",
+      "mainEntity": [
+        {
+          "@type": "Question",
+          "name": "Is CubeShelf free?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Yes. There is no account and nothing to install. Open it in any browser and start right away. Nothing you type is sent anywhere for advertising or any other purpose."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Where is my data stored?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Only in this browser's localStorage. Nothing is uploaded to a server, and no other person or device can see it. Download a JSON backup before you change phones or clear your browser data."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Why log taken cubes separately from how much baby ate?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Taking a cube already reduces your stock by one. Whether your baby finished it, ate half, took a little, or refused it belongs in the feeding log instead, so the next menu and the allergy record stay accurate. Tap −1 Take, then choose Ate all, Half, A little, or Refused."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "How do the storage limits work?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Use the selector at the top of the Freezer tab to switch between the 7-day guideline and the 14-day home setting. Every cube's D-day and traffic-light color (red at D-2 or less, amber at D-3 to D-4, green at D-5 or more) recalculates instantly, and cubes are sorted first-in, first-out (FIFO)."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "How does the 3-day allergy trial work?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "In the Allergy tab, enter a new food and the Day 1 date, then tap Day 1, Day 2, and Day 3 to record intake, any reaction, how much your baby liked it, and notes. Use the up and down buttons to reorder foods. After three days, CubeShelf shows whether to move on or check with your pediatrician."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "What is in the pediatrician summary and CSV?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "The pediatrician summary view shows each food in your order with its start date, daily intake, reactions, preference, notes, and final status on one screen, and you can download the same data as a CSV. The summary also includes your baby's name (optional) and the foods offered in the last 14 days."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "How do I share with family or move my data?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "In the Share & Backup tab, copy today's menu or this week's shopping list with one tap and paste it into any message. Download a JSON backup to keep the full record, and restore that file on another device."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Does this tool replace medical advice?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "No. Storage limits are general organization guidance inspired by CDC and AAP infant food safety information (refrigerate homemade baby food 1 to 2 days, freeze 1 to 2 months, never refreeze thawed food, discard leftovers after a feeding). This tool is for organization only and does not replace pediatric medical advice. If you suspect an allergic reaction, contact your pediatrician right away."
+          }
+        }
+      ]
+    }
+  ]
+}
+  </script>
+</head>
+<body>
+  <div class="app">
+    <header class="topbar">
+      <a class="brand" href="./" aria-label="CubeShelf home">
+        <span class="brand-mark" aria-hidden="true">
+          <span class="bm bm-1"></span><span class="bm bm-2"></span>
+          <span class="bm bm-3"></span><span class="bm bm-4"></span>
+        </span>
+        <span class="brand-text">
+          <strong>CubeShelf</strong>
+          <small>Baby food cube &amp; freezer tracker</small>
+        </span>
+      </a>
+      <span class="local-pill" title="Everything you add stays in this browser">🔒 Stored on this device</span>
+    </header>
+
+    <p class="safety-note" role="note">
+      <span class="safety-icon" aria-hidden="true">🌡️</span>
+      <span>Storage tips follow general CDC/AAP infant food guidance (homemade baby food: 1–2 days in the fridge, 1–2 months in the freezer; never refreeze thawed food; discard leftovers after a feeding). This tool is for organization only and does not replace pediatric medical advice.</span>
+    </p>
+
+    <main id="appMain">
+      <!-- ============================ FREEZER ============================ -->
+      <section class="panel" id="panel-freezer" role="tabpanel" aria-labelledby="tab-freezer" data-panel="freezer">
+        <div class="stat-strip" id="statStrip" aria-label="Freezer summary">
+          <div class="stat stat-peach"><span class="stat-num" id="statCubes">0</span><span class="stat-label">Cubes in freezer</span></div>
+          <div class="stat stat-red"><span class="stat-num" id="statUrgent">0</span><span class="stat-label">Due in 2 days</span></div>
+          <div class="stat stat-sage"><span class="stat-num" id="statToday">0</span><span class="stat-label">Taken today</span></div>
+        </div>
+
+        <section class="shelf-box" aria-labelledby="shelfTitle">
+          <div class="shelf-head">
+            <h2 id="shelfTitle">Storage limit</h2>
+            <span class="shelf-hint">D-day recalculates instantly</span>
+          </div>
+          <div class="seg shelf-seg" role="group" aria-label="Storage limit">
+            <button type="button" class="seg-btn is-active" data-shelf="std7" aria-pressed="true">7-day guideline</button>
+            <button type="button" class="seg-btn" data-shelf="home14" aria-pressed="false">14-day home</button>
+          </div>
+          <p class="signal-legend">
+            <span class="dday dday-red">D-2 red</span>
+            <span class="dday dday-orange">D-4 amber</span>
+            <span class="dday dday-green">Plenty green</span>
+            <span class="legend-note">Sorted first-in, first-out (FIFO)</span>
+          </p>
+        </section>
+
+        <section class="pending-box" id="pendingBox" aria-labelledby="pendingTitle" hidden>
+          <div class="pending-head">
+            <h2 id="pendingTitle">Taken today</h2>
+            <span>Stock is already −1 · How much did baby actually eat?</span>
+          </div>
+          <div id="pendingList" class="pending-list"></div>
+        </section>
+
+        <div class="freezer-toolbar">
+          <button type="button" class="btn-add" id="openAddBtn" data-action="open-add">＋ Add food</button>
+          <div class="cat-filter" id="catFilter" role="group" aria-label="Filter by category">
+            <button type="button" class="mini-chip is-active" data-cat="all" aria-pressed="true">All</button>
+            <button type="button" class="mini-chip" data-cat="grain" aria-pressed="false">🌾 Grains</button>
+            <button type="button" class="mini-chip" data-cat="protein" aria-pressed="false">🍗 Protein</button>
+            <button type="button" class="mini-chip" data-cat="veggie" aria-pressed="false">🥦 Veggies</button>
+            <button type="button" class="mini-chip" data-cat="fruit" aria-pressed="false">🍎 Fruit</button>
+            <button type="button" class="mini-chip" data-cat="snack" aria-pressed="false">🍪 Snacks</button>
+          </div>
+        </div>
+
+        <div id="freezerList" class="item-list" aria-live="polite"></div>
+        <p class="empty-note" id="freezerEmpty" hidden>Freezer is empty. Tap <strong>＋ Add food</strong> to add your first cubes.</p>
+
+        <section class="consumed-sec" id="consumedSec" aria-labelledby="consumedTitle" hidden>
+          <div class="consumed-head">
+            <h2 id="consumedTitle">Finished &amp; removed</h2>
+            <span>Restore anything you finished or deleted by mistake</span>
+          </div>
+          <div id="consumedList" class="consumed-list"></div>
+        </section>
+
+        <section class="tip-card" id="tipCard" aria-labelledby="tipTitle"></section>
+      </section>
+
+      <!-- ============================ LOG ============================ -->
+      <section class="panel" id="panel-log" role="tabpanel" aria-labelledby="tab-log" data-panel="log" hidden>
+        <div class="panel-head">
+          <h2>Feeding log</h2>
+          <p>Keep how many cubes you took separate from how much baby ate. You can change intake later.</p>
+        </div>
+
+        <section class="pending-box" id="logPendingBox" aria-labelledby="logPendingTitle" hidden>
+          <div class="pending-head">
+            <h2 id="logPendingTitle">Intake not logged</h2>
+            <span>How much did baby actually eat today?</span>
+          </div>
+          <div id="logPendingList" class="pending-list"></div>
+        </section>
+
+        <div class="range-row" id="rangeRow" role="group" aria-label="Log range">
+          <button type="button" class="mini-chip" data-range="today" aria-pressed="false">Today</button>
+          <button type="button" class="mini-chip is-active" data-range="7d" aria-pressed="true">Last 7 days</button>
+          <button type="button" class="mini-chip" data-range="all" aria-pressed="false">All</button>
+        </div>
+
+        <div id="logList" class="log-list" aria-live="polite"></div>
+        <p class="empty-note" id="logEmpty" hidden>No feeding records yet. Tap <strong>−1 Take</strong> in the Freezer tab, then choose how much baby ate.</p>
+      </section>
+
+      <!-- ============================ ALLERGY ============================ -->
+      <section class="panel" id="panel-test" role="tabpanel" aria-labelledby="tab-test" data-panel="test" hidden>
+        <div class="panel-head">
+          <h2>3-day allergy trial</h2>
+          <p>Offer a new food for three days and record intake, reactions, and preference. Use the arrows to reorder.</p>
+        </div>
+
+        <form class="test-new card-soft" id="testForm" novalidate>
+          <div class="test-new-row">
+            <label class="field"><span>New food</span>
+              <input id="testName" name="ingredient" type="text" maxlength="20" list="itemNames" placeholder="e.g. Egg yolk" autocomplete="off" required>
+            </label>
+            <label class="field"><span>Day 1 date</span>
+              <input id="testStart" name="start" type="date" required>
+            </label>
+          </div>
+          <button type="submit" class="btn-primary big" id="testStartBtn">🩺 Start 3-day trial</button>
+        </form>
+        <datalist id="itemNames"></datalist>
+
+        <div class="test-toolbar">
+          <h3>Trials in progress <span id="testCount" class="count-badge">0</span></h3>
+          <button type="button" class="btn-soft" id="openSummaryBtn" data-action="open-summary">📋 Pediatrician summary</button>
+        </div>
+
+        <div id="testList" class="test-list" aria-live="polite"></div>
+        <p class="empty-note" id="testEmpty" hidden>No trials yet. Add a new food above to start.</p>
+      </section>
+
+      <!-- ============================ SHARE & BACKUP ============================ -->
+      <section class="panel" id="panel-share" role="tabpanel" aria-labelledby="tab-share" data-panel="share" hidden>
+        <div class="panel-head">
+          <h2>Family share &amp; backup</h2>
+          <p>One tap copies text you can paste into a message. Records live on this device, so keep a backup.</p>
+        </div>
+
+        <section class="card-soft share-block" aria-labelledby="todayShareTitle">
+          <div class="share-head">
+            <h3 id="todayShareTitle">🍼 Today's menu</h3>
+            <button type="button" class="btn-primary" data-action="copy-today">Copy today's menu</button>
+          </div>
+          <pre class="share-preview" id="todayPreview"></pre>
+        </section>
+
+        <section class="card-soft share-block" aria-labelledby="shopShareTitle">
+          <div class="share-head">
+            <h3 id="shopShareTitle">🛒 This week's shopping list</h3>
+            <button type="button" class="btn-primary" data-action="copy-shopping">Copy shopping list</button>
+          </div>
+          <pre class="share-preview" id="shoppingPreview"></pre>
+          <form class="shop-form" id="shopForm">
+            <label class="sr-only" for="shopInput">Add a shopping note</label>
+            <input id="shopInput" type="text" maxlength="30" placeholder="Add a note (e.g. brown rice flour)">
+            <button type="submit" class="btn-soft">Add</button>
+          </form>
+          <div id="shopManual" class="shop-manual"></div>
+        </section>
+
+        <section class="card-soft backup-block" aria-labelledby="backupTitle">
+          <h3 id="backupTitle">💾 Backup &amp; restore</h3>
+          <label class="field"><span>Baby's name (optional · shown in summary and CSV)</span>
+            <input id="babyName" type="text" maxlength="12" placeholder="e.g. Mia" autocomplete="off">
+          </label>
+          <div class="btn-row">
+            <button type="button" class="btn-primary" data-action="backup">Download JSON backup</button>
+            <label class="btn-soft file-btn">Restore backup file
+              <input id="restoreInput" type="file" accept="application/json,.json">
+            </label>
+          </div>
+          <p class="hint">Everything is stored only in this browser's localStorage. Zero data is sent to any server.</p>
+          <div class="btn-row btn-row-spread">
+            <button type="button" class="btn-ghost" data-action="reseed">Reset to sample data</button>
+            <button type="button" class="btn-ghost danger" data-action="clear-all">Clear everything</button>
+          </div>
+        </section>
+
+        <section class="guide-slot" id="guideSlot" hidden></section>
+      </section>
+
+      <!-- ============================ FAQ ============================ -->
+      <section class="faq" id="faq" aria-labelledby="faqTitle">
+        <h2 id="faqTitle">Frequently asked questions</h2>
+        <details class="faq-item">
+          <summary>Is CubeShelf free?</summary>
+          <p>Yes. There is no account and nothing to install. Open it in any browser and start right away. Nothing you type is sent anywhere for advertising or any other purpose.</p>
+        </details>
+        <details class="faq-item">
+          <summary>Where is my data stored?</summary>
+          <p>Only in this browser's localStorage. Nothing is uploaded to a server, and no other person or device can see it. Download a JSON backup before you change phones or clear your browser data.</p>
+        </details>
+        <details class="faq-item">
+          <summary>Why log taken cubes separately from how much baby ate?</summary>
+          <p>Taking a cube already reduces your stock by one. Whether your baby finished it, ate half, took a little, or refused it belongs in the feeding log instead, so the next menu and the allergy record stay accurate. Tap −1 Take, then choose Ate all, Half, A little, or Refused.</p>
+        </details>
+        <details class="faq-item">
+          <summary>How do the storage limits work?</summary>
+          <p>Use the selector at the top of the Freezer tab to switch between the 7-day guideline and the 14-day home setting. Every cube's D-day and traffic-light color (red at D-2 or less, amber at D-3 to D-4, green at D-5 or more) recalculates instantly, and cubes are sorted first-in, first-out (FIFO).</p>
+        </details>
+        <details class="faq-item">
+          <summary>How does the 3-day allergy trial work?</summary>
+          <p>In the Allergy tab, enter a new food and the Day 1 date, then tap Day 1, Day 2, and Day 3 to record intake, any reaction, how much your baby liked it, and notes. Use the up and down buttons to reorder foods. After three days, CubeShelf shows whether to move on or check with your pediatrician.</p>
+        </details>
+        <details class="faq-item">
+          <summary>What is in the pediatrician summary and CSV?</summary>
+          <p>The pediatrician summary view shows each food in your order with its start date, daily intake, reactions, preference, notes, and final status on one screen, and you can download the same data as a CSV. The summary also includes your baby's name (optional) and the foods offered in the last 14 days.</p>
+        </details>
+        <details class="faq-item">
+          <summary>How do I share with family or move my data?</summary>
+          <p>In the Share &amp; Backup tab, copy today's menu or this week's shopping list with one tap and paste it into any message. Download a JSON backup to keep the full record, and restore that file on another device.</p>
+        </details>
+        <details class="faq-item">
+          <summary>Does this tool replace medical advice?</summary>
+          <p>No. Storage limits are general organization guidance inspired by CDC and AAP infant food safety information (refrigerate homemade baby food 1 to 2 days, freeze 1 to 2 months, never refreeze thawed food, discard leftovers after a feeding). This tool is for organization only and does not replace pediatric medical advice. If you suspect an allergic reaction, contact your pediatrician right away.</p>
+        </details>
+      </section>
+    </main>
+
+    <footer class="site-footer">
+      <p>© 2026 CubeShelf · Baby Food Cube &amp; Freezer Inventory Tracker</p>
+      <p class="footer-note">This tool is for organization only and does not replace pediatric medical advice.</p>
+    </footer>
+
+    <!-- Bottom tab bar -->
+    <nav class="tabbar" role="tablist" aria-label="CubeShelf sections">
+      <button type="button" class="tab-btn is-active" id="tab-freezer" role="tab" aria-selected="true" aria-controls="panel-freezer" data-tab="freezer">
+        <span class="tab-icon" aria-hidden="true">🧊</span><span class="tab-label">Freezer</span>
+      </button>
+      <button type="button" class="tab-btn" id="tab-log" role="tab" aria-selected="false" aria-controls="panel-log" data-tab="log">
+        <span class="tab-icon" aria-hidden="true">📒</span><span class="tab-label">Log</span>
+      </button>
+      <button type="button" class="tab-btn" id="tab-test" role="tab" aria-selected="false" aria-controls="panel-test" data-tab="test">
+        <span class="tab-icon" aria-hidden="true">🩺</span><span class="tab-label">Allergy</span>
+      </button>
+      <button type="button" class="tab-btn" id="tab-share" role="tab" aria-selected="false" aria-controls="panel-share" data-tab="share">
+        <span class="tab-icon" aria-hidden="true">📤</span><span class="tab-label">Share</span>
+      </button>
+    </nav>
+
+    <!-- Toast -->
+    <div class="toast" id="toast" role="status" aria-live="assertive" hidden>
+      <span class="toast-msg" id="toastMsg"></span>
+      <button type="button" class="toast-undo" id="toastUndo" hidden>Undo</button>
+    </div>
+
+    <!-- ============ Add food sheet ============ -->
+    <div class="sheet-overlay" id="addSheet" hidden>
+      <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="addSheetTitle">
+        <div class="sheet-grip" aria-hidden="true"></div>
+        <div class="sheet-head">
+          <h2 id="addSheetTitle">Add food</h2>
+          <button type="button" class="icon-btn" data-close="addSheet" aria-label="Close add food">✕</button>
+        </div>
+        <form id="addForm" novalidate>
+          <div class="seg" role="group" aria-label="Food type">
+            <button type="button" class="seg-btn is-active" data-kind="cube" aria-pressed="true">🧊 Cube (frozen)</button>
+            <button type="button" class="seg-btn" data-kind="direct" aria-pressed="false">🍌 Fresh (not a cube)</button>
+          </div>
+          <label class="field"><span>Name</span>
+            <input id="addName" name="name" type="text" maxlength="20" placeholder="e.g. Sweet potato, beef, banana" autocomplete="off" required>
+          </label>
+          <div class="quick-names" id="quickNames" aria-label="Quick names">
+            <button type="button" class="q-chip" data-q="Sweet potato">Sweet potato</button>
+            <button type="button" class="q-chip" data-q="Beef">Beef</button>
+            <button type="button" class="q-chip" data-q="Chicken">Chicken</button>
+            <button type="button" class="q-chip" data-q="Broccoli">Broccoli</button>
+            <button type="button" class="q-chip" data-q="Carrot">Carrot</button>
+            <button type="button" class="q-chip" data-q="Zucchini">Zucchini</button>
+            <button type="button" class="q-chip" data-q="Apple">Apple</button>
+            <button type="button" class="q-chip" data-q="Banana">Banana</button>
+            <button type="button" class="q-chip" data-q="Puffs">Puffs</button>
+          </div>
+          <fieldset class="field">
+            <legend>Category</legend>
+            <div class="cat-picks" id="catPicks">
+              <button type="button" class="cat-pick cat-grain is-active" data-cat="grain" aria-pressed="true">🌾 Grains</button>
+              <button type="button" class="cat-pick cat-protein" data-cat="protein" aria-pressed="false">🍗 Protein</button>
+              <button type="button" class="cat-pick cat-veggie" data-cat="veggie" aria-pressed="false">🥦 Veggies</button>
+              <button type="button" class="cat-pick cat-fruit" data-cat="fruit" aria-pressed="false">🍎 Fruit</button>
+              <button type="button" class="cat-pick cat-snack" data-cat="snack" aria-pressed="false">🍪 Snacks</button>
+            </div>
+          </fieldset>
+          <div class="field-row">
+            <div class="field">
+              <label for="addCount" id="addCountLabel">How many did you make?</label>
+              <div class="stepper">
+                <button type="button" id="countMinus" aria-label="Decrease count">−</button>
+                <input id="addCount" type="number" inputmode="numeric" min="1" max="99" value="6">
+                <button type="button" id="countPlus" aria-label="Increase count">＋</button>
+              </div>
+            </div>
+            <div class="field">
+              <label for="addDate" id="addDateLabel">Frozen on</label>
+              <input id="addDate" type="date">
+            </div>
+          </div>
+          <div class="field" id="directShelfField" hidden>
+            <label for="addShelfDays">Use within (fresh food)</label>
+            <select id="addShelfDays">
+              <option value="1">1 day</option>
+              <option value="2">2 days</option>
+              <option value="3" selected>3 days</option>
+              <option value="5">5 days</option>
+              <option value="7">7 days</option>
+            </select>
+          </div>
+          <label class="field"><span>Note (optional)</span>
+            <input id="addMemo" type="text" maxlength="40" placeholder="e.g. No salt, finely mashed">
+          </label>
+          <p class="form-error" id="addError" role="alert" hidden></p>
+          <button type="submit" class="btn-primary big" id="addSubmit">🧊 Add to freezer</button>
+        </form>
+      </div>
+    </div>
+
+    <!-- ============ Item detail sheet ============ -->
+    <div class="sheet-overlay" id="itemSheet" hidden>
+      <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="itemSheetTitle">
+        <div class="sheet-grip" aria-hidden="true"></div>
+        <div class="sheet-head">
+          <h2 id="itemSheetTitle">Food details</h2>
+          <button type="button" class="icon-btn" data-close="itemSheet" aria-label="Close food details">✕</button>
+        </div>
+        <div id="itemSheetBody"></div>
+        <div class="btn-row btn-row-spread">
+          <button type="button" class="btn-soft" data-action="item-delete" id="itemDeleteBtn">🗑 Delete</button>
+          <button type="button" class="btn-ghost" data-close="itemSheet">Close</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ============ Allergy day record sheet ============ -->
+    <div class="sheet-overlay" id="daySheet" hidden>
+      <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="daySheetTitle">
+        <div class="sheet-grip" aria-hidden="true"></div>
+        <div class="sheet-head">
+          <h2 id="daySheetTitle">Day 1 record</h2>
+          <button type="button" class="icon-btn" data-close="daySheet" aria-label="Close day record">✕</button>
+        </div>
+        <p class="sheet-sub" id="daySheetSub"></p>
+        <fieldset class="field">
+          <legend>Intake</legend>
+          <div class="opt-row" id="dayIntake" role="group" aria-label="Intake">
+            <button type="button" class="opt-btn" data-day-intake="all" aria-pressed="false">😋 Ate all</button>
+            <button type="button" class="opt-btn" data-day-intake="half" aria-pressed="false">🙂 Half</button>
+            <button type="button" class="opt-btn" data-day-intake="little" aria-pressed="false">😐 A little</button>
+            <button type="button" class="opt-btn" data-day-intake="refused" aria-pressed="false">🙅 Refused</button>
+          </div>
+        </fieldset>
+        <fieldset class="field">
+          <legend>Reaction</legend>
+          <div class="opt-grid" id="dayReaction" role="group" aria-label="Reaction">
+            <button type="button" class="opt-btn" data-day-reaction="none" aria-pressed="false">✅ No reaction</button>
+            <button type="button" class="opt-btn" data-day-reaction="rash" aria-pressed="false">🔴 Rash</button>
+            <button type="button" class="opt-btn" data-day-reaction="redness" aria-pressed="false">🌡️ Redness around mouth</button>
+            <button type="button" class="opt-btn" data-day-reaction="diarrhea" aria-pressed="false">💧 Diarrhea</button>
+            <button type="button" class="opt-btn" data-day-reaction="vomit" aria-pressed="false">🤢 Vomiting</button>
+            <button type="button" class="opt-btn" data-day-reaction="other" aria-pressed="false">❓ Other</button>
+          </div>
+        </fieldset>
+        <fieldset class="field">
+          <legend>Preference</legend>
+          <div class="opt-row" id="dayPref" role="group" aria-label="Preference">
+            <button type="button" class="opt-btn" data-day-pref="like" aria-pressed="false">😍 Loved it</button>
+            <button type="button" class="opt-btn" data-day-pref="ok" aria-pressed="false">🙂 Okay</button>
+            <button type="button" class="opt-btn" data-day-pref="dislike" aria-pressed="false">😖 Disliked it</button>
+          </div>
+        </fieldset>
+        <label class="field"><span>Note</span>
+          <input id="dayMemo" type="text" maxlength="80" placeholder="e.g. Slight redness on cheek in the afternoon">
+        </label>
+        <button type="button" class="btn-primary big" id="daySaveBtn">Save this day</button>
+      </div>
+    </div>
+
+    <!-- ============ Pediatrician summary sheet ============ -->
+    <div class="sheet-overlay" id="summarySheet" hidden>
+      <div class="sheet sheet-wide" role="dialog" aria-modal="true" aria-labelledby="summaryTitle">
+        <div class="sheet-grip" aria-hidden="true"></div>
+        <div class="sheet-head">
+          <h2 id="summaryTitle">Pediatrician summary</h2>
+          <button type="button" class="icon-btn" data-close="summarySheet" aria-label="Close summary">✕</button>
+        </div>
+        <div id="summaryContent" class="summary-content"></div>
+        <div class="btn-row">
+          <button type="button" class="btn-primary" data-action="download-allergy-csv">Download CSV</button>
+          <button type="button" class="btn-soft" data-action="print-summary">Print</button>
+          <button type="button" class="btn-ghost" data-close="summarySheet">Close</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="config.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
