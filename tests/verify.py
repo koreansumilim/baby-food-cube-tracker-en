@@ -38,6 +38,11 @@ def d(offset):
     return (TODAY_DT + timedelta(days=offset)).strftime("%Y-%m-%d")
 
 
+def fmt_md(iso):
+    y, m, dd = iso.split("-")
+    return ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"][int(m) - 1] + " " + str(int(dd))
+
+
 results = []
 metrics = {}
 
@@ -193,12 +198,16 @@ def run():
                 a = el.locator("p").text_content().strip()
                 faq_nodes.append({"q": q, "a": a})
             ld_faq = [{"q": x["name"], "a": x["acceptedAnswer"]["text"]} for x in (faqpage or {}).get("mainEntity", [])]
-            check("faq_count", "FAQ 8 questions", len(faq_nodes) == 8, len(faq_nodes))
+            check("faq_count", "FAQ 11 questions", len(faq_nodes) == 11, len(faq_nodes))
+            check("faq_new_questions", "FAQ includes FDA Top 9 · print freezer labels · oz / tbsp / g",
+                  any("FDA Top 9" in f["q"] for f in faq_nodes)
+                  and any("print freezer labels" in f["q"] for f in faq_nodes)
+                  and any("oz, tbsp, or grams" in f["q"] for f in faq_nodes))
             if faq_nodes != ld_faq:
                 for i, (a, b) in enumerate(zip(faq_nodes, ld_faq)):
                     if a != b:
                         print("FAQ MISMATCH", i, "\n  visible:", a, "\n  jsonld :", b)
-            check("faq_jsonld_match", "JSON-LD FAQ == visible FAQ 8 (question & answer exact)", faq_nodes == ld_faq)
+            check("faq_jsonld_match", "JSON-LD FAQ == visible FAQ 11 (question & answer exact)", faq_nodes == ld_faq)
             check("faq_closed_default", "FAQ collapsed by default", all(not el.get_attribute("open") for el in pg.locator(".faq-item").all()))
 
             # ---- safety note / disclaimer ----
@@ -220,25 +229,46 @@ def run():
             check("seed_count", "first visit sample data: 5 foods", len(names) == 5, names)
             check("seed_fifo_order", "FIFO sort: oldest frozen first (Sweet potato → Beef → Apple → Broccoli → Banana)",
                   names == ["Sweet potato", "Beef", "Apple", "Broccoli", "Banana"], names)
-            check("seed_dday_red", "Sweet potato: 7-day D-1 red",
-                  "D-1 · red" in card(pg, "Sweet potato").locator(".dday").inner_text()
-                  and card(pg, "Sweet potato").locator(".dday").get_attribute("data-level") == "red",
+            check("seed_shelf_default", "default storage limit: 30 days (1 mo · Best quality) active · 3 options",
+                  pg.locator(".shelf-seg .seg-btn").count() == 3
+                  and pg.locator(".shelf-seg .seg-btn.is-active").get_attribute("data-shelf") == "mo1"
+                  and "30 days" in pg.locator(".shelf-seg .seg-btn.is-active").inner_text()
+                  and "Best quality" in pg.locator(".shelf-seg .seg-btn.is-active").inner_text()
+                  and get_state(pg)["settings"]["shelfLife"] == "mo1")
+            check("shelf_options_labels", "options: 30 days (1 mo · Best quality) · 60 days (2 mo · FoodSafety.gov) · 14 days (Short)",
+                  [b.get_attribute("aria-label") for b in pg.locator(".shelf-seg .seg-btn").all()] ==
+                  ["30 days (1 mo · Best quality)", "60 days (2 mo · FoodSafety.gov)", "14 days (Short)"],
+                  [b.get_attribute("aria-label") for b in pg.locator(".shelf-seg .seg-btn").all()])
+            check("shelf_official_source", "FoodSafety.gov source link + 1–2 days fridge · 1–2 months freezer",
+                  pg.locator('#shelfSource a').get_attribute('href') == 'https://www.foodsafety.gov/people-at-risk/children-under-five'
+                  and '1–2 days' in pg.locator('#shelfSource').inner_text() and '1–2 months' in pg.locator('#shelfSource').inner_text(),
+                  pg.locator('#shelfSource').inner_text())
+            check("legend_scales", "legend scales with limit: D-5 red · D-10 amber · FIFO order",
+                  pg.locator("#legendRed").inner_text() == "D-5 red" and pg.locator("#legendAmber").inner_text() == "D-10 amber"
+                  and "FIFO order" in pg.locator(".signal-legend").inner_text())
+            check("seed_dday", "30-day mode: Sweet potato D-24 · Beef D-27 · Apple D-29 · Broccoli D-30 all plenty green",
+                  all(card(pg, n).locator(".dday").get_attribute("data-level") == "green"
+                      and "plenty" in card(pg, n).locator(".dday").inner_text()
+                      for n in ["Sweet potato", "Beef", "Apple", "Broccoli"])
+                  and "D-24 · plenty" in card(pg, "Sweet potato").locator(".dday").inner_text(),
                   card(pg, "Sweet potato").locator(".dday").inner_text())
-            check("seed_dday_orange", "Beef: D-4 amber",
-                  card(pg, "Beef").locator(".dday").get_attribute("data-level") == "orange"
-                  and "D-4 · amber" in card(pg, "Beef").locator(".dday").inner_text(),
-                  card(pg, "Beef").locator(".dday").inner_text())
-            check("seed_dday_green", "Broccoli & Apple: plenty green",
-                  card(pg, "Broccoli").locator(".dday").get_attribute("data-level") == "green"
-                  and card(pg, "Apple").locator(".dday").get_attribute("data-level") == "green")
             check("seed_direct_item", "fresh food (Banana) badge + 3-day D-3 amber",
                   "Fresh · not a cube" in card(pg, "Banana").inner_text()
                   and card(pg, "Banana").locator(".dday").get_attribute("data-level") == "orange"
                   and "3-day limit" in card(pg, "Banana").inner_text(),
                   card(pg, "Banana").inner_text()[:180])
-            check("seed_stats", "summary stats: 13 cubes · 1 due ≤2 days · 1 taken today",
-                  (pg.locator("#statCubes").inner_text(), pg.locator("#statUrgent").inner_text(), pg.locator("#statToday").inner_text()) == ("13", "1", "1"),
-                  (pg.locator("#statCubes").inner_text(), pg.locator("#statUrgent").inner_text(), pg.locator("#statToday").inner_text()))
+            check("seed_stats", "summary stats: 13 cubes · ≈ 11 oz · 0 due in 5 days · 1 taken today",
+                  (pg.locator("#statCubes").inner_text(), pg.locator("#statWeight").inner_text(), pg.locator("#statUrgent").inner_text(), pg.locator("#statToday").inner_text()) == ("13", "≈ 11 oz", "0", "1")
+                  and pg.locator("#statUrgentLabel").inner_text() == "Due in 5 days",
+                  (pg.locator("#statCubes").inner_text(), pg.locator("#statWeight").inner_text(), pg.locator("#statUrgent").inner_text(), pg.locator("#statToday").inner_text()))
+            check("seed_textures", "seed texture badges: Purée · Mashed · Finger food (BLW)",
+                  "Purée" in card(pg, "Sweet potato").inner_text() and "Mashed" in card(pg, "Apple").inner_text()
+                  and "Finger food (BLW)" in card(pg, "Broccoli").inner_text())
+            check("seed_units_oz", "default unit oz: 1 oz per cube · 4 oz left · unit toggle oz active",
+                  "1 oz per cube" in card(pg, "Sweet potato").locator(".amount-meta").inner_text()
+                  and "4 oz left" in card(pg, "Sweet potato").locator(".amount-meta").inner_text()
+                  and pg.locator("#unitSeg .seg-btn.is-active").inner_text() == "oz"
+                  and [b.inner_text() for b in pg.locator("#unitSeg .seg-btn").all()] == ["oz", "tbsp", "g"])
             check("seed_cat_colors", "5 category color classes (grain · protein · veggie · fruit · fruit)",
                   all(card(pg, n).get_attribute("class").find("cat-" + c) >= 0 for n, c in
                       [("Sweet potato", "grain"), ("Beef", "protein"), ("Broccoli", "veggie"), ("Apple", "fruit"), ("Banana", "fruit")]))
@@ -264,21 +294,86 @@ def run():
                   and "Apple (1 left)" in pg.locator("#shoppingPreview").inner_text())
             pg.click('.tab-btn[data-tab="freezer"]')
 
-            # ---- shelf-life basis switch ----
-            pg.click('.shelf-seg [data-shelf="home14"]')
+            # ---- shelf-life basis switch (FoodSafety.gov) ----
+            pg.click('.shelf-seg [data-shelf="mo2"]')
             pg.wait_for_timeout(120)
-            check("shelf_home14", "14-day home: Sweet potato D-8 plenty green · due≤2 days 0",
+            check("shelf_mo2", "60-day FoodSafety.gov: Sweet potato D-54 plenty · legend D-7 red / D-14 amber · stat label scales",
+                  card(pg, "Sweet potato").locator(".dday").get_attribute("data-level") == "green"
+                  and "D-54 · plenty" in card(pg, "Sweet potato").locator(".dday").inner_text()
+                  and pg.locator("#legendRed").inner_text() == "D-7 red" and pg.locator("#legendAmber").inner_text() == "D-14 amber"
+                  and pg.locator("#statUrgentLabel").inner_text() == "Due in 7 days",
+                  card(pg, "Sweet potato").locator(".dday").inner_text())
+            check("shelf_mo2_persist", "storage limit choice persisted (mo2)", get_state(pg)["settings"]["shelfLife"] == "mo2")
+            pg.click('.shelf-seg [data-shelf="d14"]')
+            pg.wait_for_timeout(120)
+            check("shelf_d14", "14-day short: Sweet potato D-8 plenty · legend D-2 red / D-4 amber",
                   card(pg, "Sweet potato").locator(".dday").get_attribute("data-level") == "green"
                   and "D-8 · plenty" in card(pg, "Sweet potato").locator(".dday").inner_text()
-                  and pg.locator("#statUrgent").inner_text() == "0",
-                  card(pg, "Sweet potato").locator(".dday").inner_text())
-            check("shelf_home14_persist", "storage limit choice persisted (home14)", get_state(pg)["settings"]["shelfLife"] == "home14")
+                  and pg.locator("#legendRed").inner_text() == "D-2 red" and pg.locator("#legendAmber").inner_text() == "D-4 amber")
             check("shelf_direct_unchanged", "fresh food (Banana) keeps its own 3-day limit (D-3 amber)",
                   card(pg, "Banana").locator(".dday").get_attribute("data-level") == "orange")
-            pg.click('.shelf-seg [data-shelf="std7"]')
+            pg.click('.shelf-seg [data-shelf="mo1"]')
             pg.wait_for_timeout(120)
-            check("shelf_std7_back", "back to 7-day guideline: Sweet potato D-1 red · due 1",
-                  card(pg, "Sweet potato").locator(".dday").get_attribute("data-level") == "red" and pg.locator("#statUrgent").inner_text() == "1")
+            check("shelf_mo1_back", "back to 30-day default: Sweet potato D-24 plenty · due 0",
+                  card(pg, "Sweet potato").locator(".dday").get_attribute("data-level") == "green" and pg.locator("#statUrgent").inner_text() == "0")
+            check("shelf_thresholds_config", "thresholds scale per mode: 30d red5/amber10 · 60d red7/amber14 · 14d red2/amber4",
+                  pg.evaluate("window.CUBESHELF_CONFIG.shelfLife.options.map(o => [o.mode, o.days, o.red, o.amber])")
+                  == [["mo1", 30, 5, 10], ["mo2", 60, 7, 14], ["d14", 14, 2, 4]])
+
+            # ---- unit toggle (oz / tbsp / g) ----
+            pg.click('#unitSeg [data-unit="tbsp"]')
+            pg.wait_for_timeout(120)
+            check("unit_tbsp", "unit tbsp: 2 tbsp per cube · 8 tbsp left · stat ≈ 22 tbsp",
+                  "2 tbsp per cube" in card(pg, "Sweet potato").locator(".amount-meta").inner_text()
+                  and "8 tbsp left" in card(pg, "Sweet potato").locator(".amount-meta").inner_text()
+                  and pg.locator("#statWeight").inner_text() == "≈ 22 tbsp"
+                  and get_state(pg)["settings"]["unit"] == "tbsp",
+                  card(pg, "Sweet potato").locator(".amount-meta").inner_text())
+            pg.click('#unitSeg [data-unit="g"]')
+            pg.wait_for_timeout(120)
+            check("unit_g", "unit g: 30 g per cube · 120 g left · stat ≈ 330 g",
+                  "30 g per cube" in card(pg, "Sweet potato").locator(".amount-meta").inner_text()
+                  and "120 g left" in card(pg, "Sweet potato").locator(".amount-meta").inner_text()
+                  and pg.locator("#statWeight").inner_text() == "≈ 330 g"
+                  and get_state(pg)["settings"]["unit"] == "g",
+                  card(pg, "Sweet potato").locator(".amount-meta").inner_text())
+            pg.click('#unitSeg [data-unit="oz"]')
+            pg.wait_for_timeout(120)
+            check("unit_oz_back", "unit back to oz: 1 oz per cube",
+                  "1 oz per cube" in card(pg, "Sweet potato").locator(".amount-meta").inner_text()
+                  and get_state(pg)["settings"]["unit"] == "oz")
+
+            # ---- texture filter ----
+            pg.click('#texFilter [data-tex-filter="finger"]')
+            pg.wait_for_timeout(100)
+            check("tex_filter_finger", "texture filter Finger food (BLW): Broccoli only", card_names(pg) == ["Broccoli"], card_names(pg))
+            pg.click('#texFilter [data-tex-filter="puree"]')
+            pg.wait_for_timeout(100)
+            check("tex_filter_puree", "texture filter Purée: Sweet potato & Beef", set(card_names(pg)) == {"Sweet potato", "Beef"}, card_names(pg))
+            pg.click('#texFilter [data-tex-filter="all"]')
+            pg.wait_for_timeout(100)
+            check("tex_filter_all", "texture filter All restores 5 foods", len(card_names(pg)) == 5, card_names(pg))
+
+            # ---- printable freezer labels ----
+            pg.evaluate("() => { window.__printed = 0; window.print = () => { window.__printed++; }; }")
+            pg.click('#printLabelsBtn')
+            pg.wait_for_timeout(150)
+            label_count = pg.locator('#labelSheet .label-card').count()
+            first_label = pg.locator('#labelSheet .label-card').first.inner_text()
+            check("print_labels_build", "Print labels: sheet built for every cube/portion in freezer (13 cubes + 2 portions = 15) · window.print called once",
+                  pg.evaluate("window.__printed") == 1 and label_count == 15
+                  and pg.evaluate("document.body.classList.contains('label-print')")
+                  and "label" in pg.locator('#labelSheet .ls-head').inner_text(), f"{label_count} labels")
+            check("print_labels_content", "label has food name · Frozen date · Use by · amount · texture · count",
+                  "Sweet potato" in first_label and f"Frozen {fmt_md(d(-6))}" in first_label
+                  and f"Use by {fmt_md(d(24))}" in first_label
+                  and "1 oz cube" in first_label and "Purée" in first_label and "1/4" in first_label,
+                  first_label.replace("\n", " | "))
+            check("print_labels_per_cube", "4 Sweet potato cubes → 4 labels (1/4 … 4/4) · screen hides sheet, print CSS shows grid",
+                  pg.locator('#labelSheet .label-card').filter(has_text="Sweet potato").count() == 4
+                  and "4/4" in pg.locator('#labelSheet .label-card').filter(has_text="Sweet potato").last.inner_text()
+                  and pg.evaluate("getComputedStyle(document.getElementById('labelSheet')).display") == "none")
+            pg.evaluate("document.body.classList.remove('label-print'); document.getElementById('labelSheet').innerHTML = '';")
 
             # ---- pending intake separation ----
             pg.locator("#pendingList .pending-row").filter(has_text="Broccoli").locator('[data-intake="all"]').click()
@@ -382,6 +477,17 @@ def run():
             check("add_quickname_cat", "quick name auto-selects category (Carrot → Veggies)",
                   pg.locator('#catPicks .cat-pick[data-cat="veggie"]').get_attribute("aria-pressed") == "true"
                   and pg.input_value("#addName") == "Carrot")
+            check("add_tex_size_defaults", "add sheet defaults: texture Purée · size 1 oz ≈ 30 g",
+                  pg.locator('#texPicks .tex-pick.is-active').inner_text().strip().endswith("Purée")
+                  and pg.input_value("#addSize") == "1" and "30 g" in pg.locator("#addSizeEq").inner_text(),
+                  (pg.locator('#texPicks .tex-pick.is-active').inner_text(), pg.input_value("#addSize"), pg.locator("#addSizeEq").inner_text()))
+            pg.click('#texPicks [data-tex-pick="mashed"]')
+            pg.fill("#addSize", "0.5")
+            pg.wait_for_timeout(80)
+            check("add_tex_pick", "texture tap: Mashed selected · size 0.5 oz ≈ 15 g",
+                  pg.locator('#texPicks [data-tex-pick="mashed"]').get_attribute("aria-pressed") == "true"
+                  and pg.locator('#texPicks [data-tex-pick="puree"]').get_attribute("aria-pressed") == "false"
+                  and "15 g" in pg.locator("#addSizeEq").inner_text(), pg.locator("#addSizeEq").inner_text())
             for _ in range(3):
                 pg.click("#countMinus")
             pg.fill("#addDate", d(-2))
@@ -390,12 +496,21 @@ def run():
             pg.wait_for_timeout(150)
             st = get_state(pg)
             carrot = next((i for i in st["items"] if i["name"] == "Carrot"), None)
-            check("add_cube", "add cube: Carrot 3 · veggie · frozen 2 days ago · note saved",
+            check("add_cube", "add cube: Carrot 3 · veggie · mashed · 0.5 oz (15 g) · frozen 2 days ago · note saved",
                   carrot is not None and carrot["kind"] == "cube" and carrot["total"] == 3 and carrot["remaining"] == 3
-                  and carrot["category"] == "veggie" and carrot["frozenDate"] == d(-2) and carrot["memo"] == "Small portions")
+                  and carrot["category"] == "veggie" and carrot["frozenDate"] == d(-2) and carrot["memo"] == "Small portions"
+                  and carrot["texture"] == "mashed" and carrot["grams"] == 15, carrot)
             names = card_names(pg)
             check("add_fifo_position", "FIFO re-sort: Carrot (frozen 2 days ago) after Beef, before Apple", names.index("Carrot") == names.index("Beef") + 1, names)
-            check("add_card_dday", "Carrot D-5 plenty green card", card(pg, "Carrot").locator(".dday").get_attribute("data-level") == "green")
+            check("add_card_dday", "Carrot D-28 plenty green card (30-day mode)",
+                  card(pg, "Carrot").locator(".dday").get_attribute("data-level") == "green"
+                  and "D-28 · plenty" in card(pg, "Carrot").locator(".dday").inner_text(),
+                  card(pg, "Carrot").locator(".dday").inner_text())
+            check("add_card_tex_amount", "Carrot card shows Mashed badge · 0.5 oz per cube · 1.5 oz left",
+                  "Mashed" in card(pg, "Carrot").locator(".tex-badge").inner_text()
+                  and "0.5 oz per cube" in card(pg, "Carrot").locator(".amount-meta").inner_text()
+                  and "1.5 oz left" in card(pg, "Carrot").locator(".amount-meta").inner_text(),
+                  card(pg, "Carrot").locator(".amount-meta").inner_text())
 
             # ---- add direct item ----
             pg.click("#openAddBtn")
@@ -444,8 +559,67 @@ def run():
             check("persist_reload", "localStorage persists after reload (7 foods incl. Carrot & Puffs)",
                   len(card_names(pg)) == 7 and "Carrot" in card_names(pg) and "Puffs" in card_names(pg), card_names(pg))
 
-            # =============== Allergy trial ===============
+            # =============== FDA Top 9 allergen tracker & under-12 safety ===============
             pg.click('.tab-btn[data-tab="test"]')
+            pg.wait_for_timeout(120)
+            check("allergen_rows", "FDA Top 9 allergen tracker: 9 rows (Milk … Sesame)",
+                  pg.locator("#allergenList .alg-row").count() == 9
+                  and pg.locator("#allergenList .alg-name").first.inner_text().strip().endswith("Milk")
+                  and "Sesame" in pg.locator("#allergenList .alg-name").last.inner_text(),
+                  [x.strip() for x in pg.locator("#allergenList .alg-name").all_inner_texts()])
+            check("allergen_status_buttons", "each row has Not tried / Testing / Safe so far / Watch",
+                  [b.inner_text().strip() for b in pg.locator('.alg-row[data-allergen="milk"] .alg-btn').all()]
+                  == ["Not tried", "Testing", "Safe so far", "Watch"])
+            check("allergen_seed", "seed allergens: Milk safe so far · Egg testing · summary 2 of 9 introduced",
+                  "is-active" in pg.locator('.alg-row[data-allergen="milk"] .alg-safe').get_attribute("class")
+                  and "is-active" in pg.locator('.alg-row[data-allergen="egg"] .alg-testing').get_attribute("class")
+                  and "2 of 9 introduced" in pg.locator("#allergenSummary").inner_text()
+                  and pg.input_value('.alg-row[data-allergen="milk"] .alg-date') == d(-12),
+                  pg.locator("#allergenSummary").inner_text())
+            pg.click('.alg-row[data-allergen="peanut"] [data-alg-status="testing"]')
+            pg.wait_for_timeout(120)
+            pa = get_state(pg)["allergens"]["peanut"]
+            check("allergen_status_tap", "one-tap status: Peanut → Testing · date auto-set to today · summary 3 of 9",
+                  pa["status"] == "testing" and pa["date"] == TODAY
+                  and "3 of 9 introduced" in pg.locator("#allergenSummary").inner_text()
+                  and "is-active" in pg.locator('.alg-row[data-allergen="peanut"] .alg-testing').get_attribute("class"), pa)
+            pg.click('.alg-row[data-allergen="peanut"] [data-alg-status="safe"]')
+            pg.wait_for_timeout(100)
+            pg.click('.alg-row[data-allergen="sesame"] [data-alg-status="watch"]')
+            pg.wait_for_timeout(120)
+            check("allergen_safe_watch", "Peanut → Safe so far · Sesame → Watch · summary counts update",
+                  get_state(pg)["allergens"]["peanut"]["status"] == "safe" and get_state(pg)["allergens"]["sesame"]["status"] == "watch"
+                  and "2 safe so far" in pg.locator("#allergenSummary").inner_text()
+                  and "1 watch" in pg.locator("#allergenSummary").inner_text(),
+                  pg.locator("#allergenSummary").inner_text())
+            pg.fill('.alg-row[data-allergen="wheat"] .alg-date', d(-3))
+            pg.dispatch_event('.alg-row[data-allergen="wheat"] .alg-date', "change")
+            pg.wait_for_timeout(120)
+            wh = get_state(pg)["allergens"]["wheat"]
+            check("allergen_date", "date entry sets Wheat · Testing with the chosen date",
+                  wh["status"] == "testing" and wh["date"] == d(-3), wh)
+            pg.click('.alg-row[data-allergen="sesame"] [data-alg-status="not_tried"]')
+            pg.wait_for_timeout(100)
+            check("allergen_reset", "Not tried clears status and date", get_state(pg)["allergens"]["sesame"] == {"status": "not_tried", "date": ""})
+            pg.click('.alg-row[data-allergen="sesame"] [data-alg-status="watch"]')
+            pg.wait_for_timeout(100)
+
+            check("safety_card", "under-12-months safety card collapsed on load",
+                  pg.locator("#under12Card").get_attribute("open") is None
+                  and "Safety check" in pg.locator("#under12Card summary").inner_text()
+                  and "Under 12 months" in pg.locator("#under12Card summary").inner_text())
+            pg.click("#under12Card summary")
+            pg.wait_for_timeout(100)
+            sc = pg.locator("#under12Card").inner_text()
+            check("safety_card_content", "4 safety tips: no honey · choking hazards · no salt/sugar · thaw/reheat & lukewarm",
+                  all(k in sc for k in ["No honey under 12 months", "choking hazards", "No added salt or sugar", "lukewarm"])
+                  and pg.locator("#under12Card .sc-list li").count() == 4
+                  and "does not replace pediatric medical advice" in sc
+                  and pg.locator('#under12Card a').first.get_attribute('href') == 'https://www.foodsafety.gov/people-at-risk/children-under-five')
+            pg.click("#under12Card summary")
+            pg.wait_for_timeout(80)
+
+            # =============== Allergy trial ===============
             pg.fill("#testName", "Egg yolk")
             pg.fill("#testStart", d(-2))
             pg.click("#testStartBtn")
@@ -526,6 +700,9 @@ def run():
                   and "Reaction logged" in summ and "pediatrician" in summ)
             check("summary_recent", "summary: foods offered in the last 14 days",
                   "Foods offered in the last 14 days" in summ and "Sweet potato" in summ and "Broccoli" in summ)
+            check("summary_allergens", "summary: FDA Top 9 allergens with status & dates",
+                  "FDA Top 9 allergens" in summ and "Sesame · Watch" in summ and "Peanut · Safe so far" in summ
+                  and f"Wheat · Testing · {fmt_md(d(-3))}" in summ, summ[-400:])
             check("summary_disclaimer", "summary: disclaimer included", DISCLAIMER in summ.replace("\n", " "))
 
             with pg.expect_download(timeout=10000) as dl_info:
@@ -554,10 +731,10 @@ def run():
             pg.fill("#babyName", "Mia")
             pg.wait_for_timeout(100)
             today_prev = pg.locator("#todayPreview").inner_text()
-            check("share_today_preview", "today menu preview: baby name · today's logs + red cubes",
+            check("share_today_preview", "today menu preview: baby name · today's logs (Apple Half · Sweet potato Refused · Broccoli Ate all)",
                   "Baby: Mia" in today_prev and "Apple" in today_prev and "Half" in today_prev
-                  and "Sweet potato" in today_prev and "Refused" in today_prev and "Broccoli" in today_prev and "Ate all" in today_prev
-                  and "Best used today" in today_prev, today_prev[:180])
+                  and "Sweet potato" in today_prev and "Refused" in today_prev and "Broccoli" in today_prev and "Ate all" in today_prev,
+                  today_prev[:180])
             pg.click('[data-action="copy-today"]')
             pg.wait_for_timeout(300)
             clip = pg.evaluate("navigator.clipboard.readText()")
@@ -590,10 +767,11 @@ def run():
             dl.save_as(bak_path)
             backup = json.load(open(bak_path, encoding="utf-8"))
             check("backup_filename", "JSON backup filename: cubeshelf_backup_today.json", dl.suggested_filename == f"cubeshelf_backup_{TODAY}.json", dl.suggested_filename)
-            check("backup_content", "JSON backup content: app=cubeshelf · items/logs/tests/settings",
+            check("backup_content", "JSON backup content: app=cubeshelf · items/logs/tests/settings/allergens",
                   backup.get("app") == "cubeshelf" and len(backup["state"]["items"]) == 7
                   and len(backup["state"]["logs"]) >= 4 and len(backup["state"]["tests"]) == 3
-                  and backup["state"]["settings"]["babyName"] == "Mia")
+                  and backup["state"]["settings"]["babyName"] == "Mia"
+                  and backup["state"]["allergens"]["peanut"]["status"] == "safe")
 
             pg.click('[data-action="clear-all"]')
             pg.wait_for_timeout(150)
@@ -608,8 +786,9 @@ def run():
             pg.set_input_files("#restoreInput", bak_path)
             pg.wait_for_timeout(350)
             st = get_state(pg)
-            check("restore_backup", "restore backup file: 7 items · 3 trials · baby name + toast",
+            check("restore_backup", "restore backup file: 7 items · 3 trials · allergens · baby name + toast",
                   len(st["items"]) == 7 and len(st["tests"]) == 3 and st["settings"]["babyName"] == "Mia"
+                  and st["allergens"]["peanut"]["status"] == "safe" and st["allergens"]["sesame"]["status"] == "watch"
                   and "Backup restored" in toast_text(pg), toast_text(pg))
             bad_path = os.path.join(HERE, "_tmp_bad.json")
             open(bad_path, "w", encoding="utf-8").write("{ not valid json")
@@ -622,7 +801,10 @@ def run():
             pg.click('[data-action="reseed"]')
             pg.wait_for_timeout(150)
             st = get_state(pg)
-            check("reseed", "Reset to sample data: 5 items restored", len(st["items"]) == 5 and len(st["tests"]) == 2, len(st["items"]))
+            check("reseed", "Reset to sample data: 5 items · 2 trials · seed allergens (Milk safe, Egg testing)",
+                  len(st["items"]) == 5 and len(st["tests"]) == 2 and len(st["allergens"]) == 9
+                  and st["allergens"]["milk"]["status"] == "safe" and st["allergens"]["egg"]["status"] == "testing"
+                  and st["allergens"]["peanut"]["status"] == "not_tried", len(st["items"]))
 
             # =============== slots default (disabled) ===============
             pg.click('.tab-btn[data-tab="freezer"]')
@@ -635,8 +817,8 @@ def run():
             pg.click('.tab-btn[data-tab="share"]')
             pg.wait_for_timeout(100)
             guide_text = pg.locator("#guideSlot").inner_text()
-            check("guide_default", "default: printable PDF slot shows non-clickable 'coming soon'",
-                  pg.locator("#guideSlot").is_visible() and "coming soon" in guide_text and pg.locator("#guideSlot a").count() == 0)
+            check("guide_default", "default: printable PDF slot shows non-clickable placeholder pointing to Print labels",
+                  pg.locator("#guideSlot").is_visible() and "Print labels" in guide_text and pg.locator("#guideSlot a").count() == 0)
             check("guide_config_slots", "config.js has affiliate & guide slots (default enabled:false, empty url)",
                   pg.evaluate("window.CUBESHELF_CONFIG.affiliate.enabled === false && window.CUBESHELF_CONFIG.guide.enabled === false && window.CUBESHELF_CONFIG.affiliate.url === '' && window.CUBESHELF_CONFIG.guide.url === ''"))
 
@@ -739,6 +921,57 @@ def run():
             ctx2.close()
 
             # =========================================================
+            # Legacy v1 localStorage migration (std7 / home14)
+            # =========================================================
+            ctxL = browser.new_context(viewport={"width": 390, "height": 844}, locale="en-US", timezone_id="Asia/Seoul")
+            pgL = ctxL.new_page()
+            tracker.attach(pgL, "legacy")
+            pgL.goto(base + "/", wait_until="networkidle")
+            legacy = pgL.evaluate("""() => {
+                const st = JSON.parse(localStorage.getItem('cubeshelf.v1.state'));
+                st.settings = { shelfLife: 'home14', babyName: 'Mia' };
+                st.items = st.items.map(i => { const c = Object.assign({}, i); delete c.grams; delete c.texture; return c; });
+                delete st.allergens; st.version = 1;
+                return st;
+            }""")
+            pgL.evaluate("(v) => localStorage.setItem('cubeshelf.v1.state', JSON.stringify(v))", legacy)
+            pgL.reload(wait_until="networkidle")
+            stL = get_state(pgL)
+            check("migrate_home14", "legacy home14 → d14 · items get 30 g default & no texture · allergens initialised · babyName kept",
+                  stL["settings"]["shelfLife"] == "d14" and stL["version"] == 2 and stL["settings"]["babyName"] == "Mia"
+                  and all(i["grams"] == 30 and i["texture"] == "" for i in stL["items"])
+                  and len(stL["allergens"]) == 9 and stL["allergens"]["milk"]["status"] == "not_tried"
+                  and pgL.locator(".shelf-seg .seg-btn.is-active").get_attribute("data-shelf") == "d14",
+                  stL["settings"])
+            legacy["settings"]["shelfLife"] = "std7"
+            pgL.evaluate("(v) => localStorage.setItem('cubeshelf.v1.state', JSON.stringify(v))", legacy)
+            pgL.reload(wait_until="networkidle")
+            check("migrate_std7", "legacy std7 → mo1 (30-day default) without error",
+                  get_state(pgL)["settings"]["shelfLife"] == "mo1"
+                  and pgL.locator(".shelf-seg .seg-btn.is-active").get_attribute("data-shelf") == "mo1"
+                  and pgL.locator("#freezerList .item-card").count() == 5)
+            legacy["settings"]["shelfLife"] = "unknown-mode"
+            pgL.evaluate("(v) => localStorage.setItem('cubeshelf.v1.state', JSON.stringify(v))", legacy)
+            pgL.reload(wait_until="networkidle")
+            check("migrate_unknown", "unknown storage mode falls back to default (mo1)",
+                  get_state(pgL)["settings"]["shelfLife"] == "mo1")
+            legacy_red = get_state(pgL)
+            legacy_red["items"][0]["frozenDate"] = d(-26)
+            pgL.evaluate("(v) => localStorage.setItem('cubeshelf.v1.state', JSON.stringify(v))", legacy_red)
+            pgL.reload(wait_until="networkidle")
+            check("threshold_30d_red", "30-day mode: cube frozen 26 days ago → D-4 red (threshold ≤5 days)",
+                  card(pgL, "Sweet potato").locator(".dday").get_attribute("data-level") == "red"
+                  and "D-4 · red" in card(pgL, "Sweet potato").locator(".dday").inner_text()
+                  and pgL.locator("#statUrgent").inner_text() == "1",
+                  card(pgL, "Sweet potato").locator(".dday").inner_text())
+            pgL.click('.tab-btn[data-tab="share"]')
+            pgL.wait_for_timeout(120)
+            check("share_best_used_today", "today's menu lists 'Best used today' red cubes (Sweet potato D-4)",
+                  "Best used today: Sweet potato (D-4)" in pgL.locator("#todayPreview").inner_text(),
+                  pgL.locator("#todayPreview").inner_text()[:220])
+            ctxL.close()
+
+            # =========================================================
             # Desktop context
             # =========================================================
             ctx3 = browser.new_context(viewport={"width": 1280, "height": 900}, locale="en-US", timezone_id="Asia/Seoul")
@@ -749,14 +982,23 @@ def run():
             check("desktop_cards", "desktop 1280: 5 sample cubes · horizontal cards (item-actions on right)",
                   pg3.locator("#freezerList .item-card").count() == 5
                   and pg3.locator("#freezerList .item-card").first.evaluate("el => getComputedStyle(el).flexDirection") == "row")
-            sw = pg3.evaluate("document.documentElement.scrollWidth"); iw = pg3.evaluate("window.innerWidth")
-            check("desktop_no_hscroll", "desktop no horizontal scroll", sw <= iw, f"{sw}/{iw}")
-            pg3.screenshot(path=os.path.join(ROOT, "previews", "desktop_freezer.png"))
+            geo = pg3.evaluate("""() => {
+                const r = s => { const el = document.querySelector(s); const b = el.getBoundingClientRect(); return {top:b.top,bottom:b.bottom,left:b.left,right:b.right}; };
+                const tab = r('.tabbar'); const card0 = r('#freezerList .item-card');
+                const overlap = !(tab.bottom <= card0.top || tab.top >= card0.bottom || tab.right <= card0.left || tab.left >= card0.right);
+                return {tab, card0, pos: getComputedStyle(document.querySelector('.tabbar')).position, overlap};
+            }""")
+            check("desktop_tabbar_no_overlap", "desktop 1280: tab bar is sticky at the top and does not overlap the first cube card",
+                  geo["pos"] == "sticky" and not geo["overlap"] and geo["tab"]["bottom"] <= geo["card0"]["top"],
+                  geo)
+            pg3.screenshot(path=os.path.join(ROOT, "previews", "desktop_freezer.png"), full_page=True)
             pg3.click('.tab-btn[data-tab="test"]'); pg3.wait_for_timeout(150)
             pg3.screenshot(path=os.path.join(ROOT, "previews", "desktop_test.png"), full_page=True)
             pg3.click("#openSummaryBtn"); pg3.wait_for_timeout(150)
             pg3.screenshot(path=os.path.join(ROOT, "previews", "desktop_summary.png"))
             close_sheets(pg3)
+            sw = pg3.evaluate("document.documentElement.scrollWidth"); iw = pg3.evaluate("window.innerWidth")
+            check("desktop_no_hscroll", "desktop no horizontal scroll", sw <= iw, f"{sw}/{iw}")
             pg3.locator(".faq-item summary").first.click()
             pg3.wait_for_timeout(80)
             check("faq_open", "FAQ expands on tap", pg3.locator(".faq-item").first.get_attribute("open") is not None)

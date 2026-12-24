@@ -1,10 +1,11 @@
 /* ==========================================================================
-   CubeShelf — Baby Food Cube & Freezer Inventory Tracker
+   CubeShelf — Baby Food Cube & Freezer Inventory Tracker (US / UK edition)
    - No server · localStorage only · zero external requests
+   - FoodSafety.gov storage limit (30 days · 60 days · 14 days) + D-day traffic light
+   - oz / tbsp / g cube size units · Purée / Mashed / Finger food (BLW) texture tags
+   - FDA Top 9 allergen tracker · 3-day allergy trial · pediatrician summary/CSV
+   - Printable freezer labels · JSON backup/restore
    - Cubes taken (stock −1) logged separately from how much baby ate
-     (Ate all / Half / A little / Refused)
-   - D-2 red / D-4 amber / plenty green traffic light + FIFO sorting
-   - 3-day allergy trial · pediatrician summary/CSV · JSON backup/restore
    ========================================================================== */
 (function () {
   'use strict';
@@ -33,6 +34,52 @@
   };
   var PREFS = { like: 'Loved it', ok: 'Okay', dislike: 'Disliked it' };
   var DISCLAIMER = 'This tool is for organization only and does not replace pediatric medical advice.';
+
+  /* ------------------------------ config-driven tables ------------------------------ */
+
+  var SHELF = CFG.shelfLife || {};
+  var SHELF_OPTIONS = (Array.isArray(SHELF.options) && SHELF.options.length) ? SHELF.options : [
+    { mode: 'mo1', label: '30 days (1 mo · Best quality)', main: '30 days', sub: '1 mo · Best quality', days: 30, red: 5, amber: 10 },
+    { mode: 'mo2', label: '60 days (2 mo · FoodSafety.gov)', main: '60 days', sub: '2 mo · FoodSafety.gov', days: 60, red: 7, amber: 14 },
+    { mode: 'd14', label: '14 days (Short)', main: '14 days', sub: 'short storage', days: 14, red: 2, amber: 4 }
+  ];
+  var SHELF_SOURCE_URL = SHELF.sourceUrl || 'https://www.foodsafety.gov/people-at-risk/children-under-five';
+
+  var UNITS_CFG = CFG.units || {};
+  var UNIT_GRAMS = UNITS_CFG.gramsPer || { oz: 30, tbsp: 15, g: 1 };
+  var UNITS = (Array.isArray(UNITS_CFG.options) && UNITS_CFG.options.length) ? UNITS_CFG.options : [
+    { unit: 'oz', label: 'oz', hint: '1 oz ≈ 30 g' },
+    { unit: 'tbsp', label: 'tbsp', hint: '1 tbsp ≈ 15 g' },
+    { unit: 'g', label: 'g', hint: 'grams · 1 oz ≈ 30 g' }
+  ];
+  var DEFAULT_UNIT = UNIT_GRAMS[UNITS_CFG.defaultUnit] ? UNITS_CFG.defaultUnit : 'oz';
+  var DEFAULT_CUBE_GRAMS = UNIT_GRAMS[DEFAULT_UNIT] || 30; /* 1 oz */
+
+  var TEXTURES = {};
+  (Array.isArray(CFG.textures) && CFG.textures.length ? CFG.textures : [
+    { key: 'puree', label: 'Purée', emoji: '🥣' },
+    { key: 'mashed', label: 'Mashed', emoji: '🥔' },
+    { key: 'finger', label: 'Finger food (BLW)', emoji: '✋' }
+  ]).forEach(function (t) { if (t && t.key) TEXTURES[t.key] = t; });
+
+  var ALLERGENS = (Array.isArray(CFG.allergens) && CFG.allergens.length) ? CFG.allergens : [
+    { key: 'milk', name: 'Milk', emoji: '🥛' },
+    { key: 'egg', name: 'Egg', emoji: '🥚' },
+    { key: 'peanut', name: 'Peanut', emoji: '🥜' },
+    { key: 'tree_nuts', name: 'Tree nuts', emoji: '🌰' },
+    { key: 'soy', name: 'Soy', emoji: '🫘' },
+    { key: 'wheat', name: 'Wheat', emoji: '🌾' },
+    { key: 'fish', name: 'Fish', emoji: '🐟' },
+    { key: 'shellfish', name: 'Shellfish', emoji: '🦐' },
+    { key: 'sesame', name: 'Sesame', emoji: '🥯' }
+  ];
+  var ALLERGEN_STATUS = {
+    not_tried: { label: 'Not tried' },
+    testing: { label: 'Testing' },
+    safe: { label: 'Safe so far' },
+    watch: { label: 'Watch' }
+  };
+  var ALLERGEN_KEYS = ['not_tried', 'testing', 'safe', 'watch'];
 
   /* ------------------------------ helpers ------------------------------ */
 
@@ -80,13 +127,61 @@
   }
   function isISO(s) { return typeof s === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(s); }
 
+  function hasShelfMode(mode) {
+    return SHELF_OPTIONS.some(function (o) { return o.mode === mode; });
+  }
+  function defaultShelfMode() {
+    return hasShelfMode(SHELF.defaultMode) ? SHELF.defaultMode : SHELF_OPTIONS[0].mode;
+  }
+  /* v1 stored 'std7' / 'home14'. Map home14 → d14 (14-day short), std7 → new default (30-day). */
+  function migrateShelf(v) {
+    if (hasShelfMode(v)) return v;
+    if (v === 'home14') return hasShelfMode('d14') ? 'd14' : defaultShelfMode();
+    if (v === 'std7') return defaultShelfMode();
+    return defaultShelfMode();
+  }
+  function shelfMode() {
+    var m = state.settings.shelfLife;
+    for (var i = 0; i < SHELF_OPTIONS.length; i++) if (SHELF_OPTIONS[i].mode === m) return SHELF_OPTIONS[i];
+    return SHELF_OPTIONS[0];
+  }
+  function unitOf() {
+    var u = state.settings.unit;
+    return UNIT_GRAMS[u] ? u : DEFAULT_UNIT;
+  }
+  function gramsTo(grams, unit) {
+    return (Number(grams) || 0) / (UNIT_GRAMS[unit || unitOf()] || 1);
+  }
+  function gramsFromUnit(value, unit) {
+    return Math.round((Number(value) || 0) * (UNIT_GRAMS[unit || unitOf()] || 1) * 10) / 10;
+  }
+  function fmtAmount(grams, unit) {
+    unit = unit || unitOf();
+    var per = UNIT_GRAMS[unit] || 1;
+    var v = Math.round(((Number(grams) || 0) / per) * 10) / 10;
+    var rounded = Math.round(v);
+    var s = Math.abs(v - rounded) < 0.049 ? String(rounded) : v.toFixed(1);
+    return s + ' ' + unit;
+  }
+  function amountWithAlt(grams) {
+    var u = unitOf();
+    if (u === 'g') return fmtAmount(grams, 'g');
+    return fmtAmount(grams, u) + ' (' + (Math.round(grams * 10) / 10) + ' g)';
+  }
+  function defaultAllergens() {
+    var out = {};
+    ALLERGENS.forEach(function (a) { out[a.key] = { status: 'not_tried', date: '' }; });
+    return out;
+  }
+
   /* ------------------------------ state ------------------------------ */
 
   function defaultState() {
     return {
-      version: 1,
-      settings: { shelfLife: (CFG.shelfLife && CFG.shelfLife.defaultMode) === 'home14' ? 'home14' : 'std7', babyName: '' },
-      items: [], logs: [], pendings: [], tests: [], shopping: []
+      version: 2,
+      settings: { shelfLife: defaultShelfMode(), unit: DEFAULT_UNIT, babyName: '' },
+      items: [], logs: [], pendings: [], tests: [], shopping: [],
+      allergens: defaultAllergens()
     };
   }
 
@@ -94,7 +189,8 @@
     var base = defaultState();
     if (!raw || typeof raw !== 'object') return base;
     var st = raw.settings && typeof raw.settings === 'object' ? raw.settings : {};
-    base.settings.shelfLife = st.shelfLife === 'home14' ? 'home14' : 'std7';
+    base.settings.shelfLife = migrateShelf(st.shelfLife);
+    base.settings.unit = UNIT_GRAMS[st.unit] ? st.unit : DEFAULT_UNIT;
     base.settings.babyName = typeof st.babyName === 'string' ? st.babyName.slice(0, 12) : '';
     base.items = (Array.isArray(raw.items) ? raw.items : []).filter(function (it) {
       return it && typeof it === 'object' && typeof it.id === 'string' && typeof it.name === 'string' && CATS[it.category];
@@ -102,6 +198,9 @@
       var total = Math.max(1, parseInt(it.total, 10) || 1);
       var remaining = Math.max(0, Math.min(total, parseInt(it.remaining, 10)));
       if (isNaN(remaining)) remaining = total;
+      var grams = Number(it.grams);
+      if (!(grams > 0)) grams = DEFAULT_CUBE_GRAMS;
+      grams = Math.min(500, Math.round(grams * 10) / 10);
       return {
         id: it.id, name: String(it.name).slice(0, 20), category: it.category,
         kind: it.kind === 'direct' ? 'direct' : 'cube',
@@ -109,6 +208,8 @@
         frozenDate: isISO(it.frozenDate) ? it.frozenDate : todayISO(),
         shelfDays: it.kind === 'direct' ? (Number(it.shelfDays) || 3) : null,
         memo: typeof it.memo === 'string' ? it.memo.slice(0, 40) : '',
+        texture: TEXTURES[it.texture] ? it.texture : '',
+        grams: grams,
         createdAt: it.createdAt || new Date().toISOString(),
         consumedAt: it.consumedAt || null,
         deletedAt: it.deletedAt || null,
@@ -160,6 +261,16 @@
     base.shopping = (Array.isArray(raw.shopping) ? raw.shopping : []).filter(function (s) {
       return s && typeof s === 'object' && typeof s.text === 'string';
     }).map(function (s) { return { id: s.id || uid(), text: s.text.slice(0, 30), createdAt: s.createdAt || '' }; });
+    var algRaw = raw.allergens && typeof raw.allergens === 'object' ? raw.allergens : {};
+    ALLERGENS.forEach(function (a) {
+      var rec = algRaw[a.key];
+      if (rec && typeof rec === 'object') {
+        base.allergens[a.key] = {
+          status: ALLERGEN_STATUS[rec.status] ? rec.status : 'not_tried',
+          date: isISO(rec.date) ? rec.date : ''
+        };
+      }
+    });
     return base;
   }
 
@@ -172,18 +283,18 @@
     function mk(name, category, kind, total, remaining, frozenDate, extra) {
       var it = {
         id: uid(), name: name, category: category, kind: kind, total: total, remaining: remaining,
-        frozenDate: frozenDate, shelfDays: kind === 'direct' ? 3 : null, memo: '', createdAt: iso(0),
-        consumedAt: null, deletedAt: null, deletedRemaining: null
+        frozenDate: frozenDate, shelfDays: kind === 'direct' ? 3 : null, memo: '', texture: '',
+        grams: DEFAULT_CUBE_GRAMS, createdAt: iso(0), consumedAt: null, deletedAt: null, deletedRemaining: null
       };
       if (extra) Object.keys(extra).forEach(function (k) { it[k] = extra[k]; });
       return it;
     }
     var items = [
-      mk('Sweet potato', 'grain', 'cube', 6, 4, addDays(t, -6), { memo: 'No salt, finely mashed', createdAt: iso(1000) }),
-      mk('Beef', 'protein', 'cube', 4, 4, addDays(t, -3), { memo: 'Lean beef', createdAt: iso(2000) }),
-      mk('Broccoli', 'veggie', 'cube', 5, 4, t, { memo: '15 g portions', createdAt: iso(3000) }),
-      mk('Apple', 'fruit', 'cube', 3, 1, addDays(t, -1), { memo: '', createdAt: iso(4000) }),
-      mk('Banana', 'fruit', 'direct', 2, 2, t, { memo: 'Mashed with a fork', createdAt: iso(5000) })
+      mk('Sweet potato', 'grain', 'cube', 6, 4, addDays(t, -6), { memo: 'No salt, finely mashed', createdAt: iso(1000), texture: 'puree', grams: 30 }),
+      mk('Beef', 'protein', 'cube', 4, 4, addDays(t, -3), { memo: 'Lean beef, thinned', createdAt: iso(2000), texture: 'puree', grams: 30 }),
+      mk('Broccoli', 'veggie', 'cube', 5, 4, t, { memo: '15 g steamed florets', createdAt: iso(3000), texture: 'finger', grams: 15 }),
+      mk('Apple', 'fruit', 'cube', 3, 1, addDays(t, -1), { memo: '', createdAt: iso(4000), texture: 'mashed', grams: 30 }),
+      mk('Banana', 'fruit', 'direct', 2, 2, t, { memo: 'Mashed with a fork', createdAt: iso(5000), texture: 'mashed', grams: 30 })
     ];
     var logs = [
       { id: uid(), date: addDays(t, -1), time: '08:20', takenAt: iso(-86400000), itemId: items[0].id, itemName: 'Sweet potato', category: 'grain', takenQty: 1, intake: 'all', createdAt: iso(-86400000) },
@@ -216,10 +327,13 @@
         ])
       }
     ];
+    var allergens = defaultAllergens();
+    allergens.milk = { status: 'safe', date: addDays(t, -12) };
+    allergens.egg = { status: 'testing', date: addDays(t, -1) };
     return normalize({
-      version: 1,
-      settings: { shelfLife: 'std7', babyName: '' },
-      items: items, logs: logs, pendings: pendings, tests: tests, shopping: []
+      version: 2,
+      settings: { shelfLife: defaultShelfMode(), unit: DEFAULT_UNIT, babyName: '' },
+      items: items, logs: logs, pendings: pendings, tests: tests, shopping: [], allergens: allergens
     });
   }
 
@@ -240,9 +354,11 @@
 
   var currentTab = 'freezer';
   var catFilter = 'all';
+  var texFilter = 'all';
   var logRange = '7d';
   var addKind = 'cube';
   var addCat = 'grain';
+  var addTexture = '';
   var detailItemId = null;
   var dayEdit = { testId: null, day: null };
   var dayPick = { intake: '', reaction: '', pref: '' };
@@ -279,21 +395,27 @@
   }
   function shelfDaysFor(item) {
     if (item.kind === 'direct') return Number(item.shelfDays) || 3;
-    return state.settings.shelfLife === 'home14' ? 14 : 7;
+    return Number(shelfMode().days) || 30;
+  }
+  function thresholdsFor(item) {
+    if (item.kind === 'direct') return { red: 2, amber: 4 };
+    var m = shelfMode();
+    return { red: Number(m.red) || 2, amber: Number(m.amber) || 4 };
   }
   function expiryInfo(item, today) {
     var shelf = shelfDaysFor(item);
     var expire = addDays(item.frozenDate, shelf);
     var daysLeft = diffDays(today || todayISO(), expire);
+    var th = thresholdsFor(item);
     var level = 'green';
-    if (daysLeft <= 2) level = 'red';
-    else if (daysLeft <= 4) level = 'orange';
+    if (daysLeft <= th.red) level = 'red';
+    else if (daysLeft <= th.amber) level = 'orange';
     var badge;
     if (daysLeft < 0) badge = 'D+' + Math.abs(daysLeft) + ' overdue';
     else if (daysLeft === 0) badge = 'D-DAY';
     else badge = 'D-' + daysLeft;
     var levelLabel = level === 'red' ? 'red' : level === 'orange' ? 'amber' : 'plenty';
-    return { expire: expire, daysLeft: daysLeft, level: level, badge: badge, levelLabel: levelLabel, shelf: shelf };
+    return { expire: expire, daysLeft: daysLeft, level: level, badge: badge, levelLabel: levelLabel, shelf: shelf, red: th.red, amber: th.amber };
   }
   function fifoSort(items) {
     return items.slice().sort(function (a, b) {
@@ -408,9 +530,16 @@
     var date = isISO($('#addDate').value) ? $('#addDate').value : todayISO();
     var memo = $('#addMemo').value.trim().slice(0, 40);
     var shelfDays = addKind === 'direct' ? (Number($('#addShelfDays').value) || 3) : null;
+    var unit = unitOf();
+    var sizeVal = parseFloat($('#addSize').value);
+    if (!(sizeVal > 0)) sizeVal = gramsTo(DEFAULT_CUBE_GRAMS, unit);
+    var grams = gramsFromUnit(sizeVal, unit);
+    if (grams < 1) grams = 1;
+    if (grams > 500) grams = 500;
     state.items.push({
       id: uid(), name: name.slice(0, 20), category: addCat, kind: addKind,
       total: count, remaining: count, frozenDate: date, shelfDays: shelfDays, memo: memo,
+      texture: addTexture || '', grams: grams,
       createdAt: new Date().toISOString(), consumedAt: null, deletedAt: null, deletedRemaining: null
     });
     saveState(); closeSheet('addSheet'); renderAll();
@@ -492,6 +621,33 @@
       return { text: 'No reactions over 3 days. You can move on to the next food at your caregiver\'s discretion.', cls: 'is-done' };
     }
     return { text: st.label + ' · Finish each day to see all 3 days together in one place.', cls: '' };
+  }
+
+  /* ------------------------------ FDA Top 9 allergens ------------------------------ */
+
+  function allergenByKey(key) {
+    return ALLERGENS.filter(function (a) { return a.key === key; })[0] || null;
+  }
+  function setAllergenStatus(key, status) {
+    if (!state.allergens[key] || !ALLERGEN_STATUS[status]) return;
+    var rec = state.allergens[key];
+    rec.status = status;
+    if (status === 'not_tried') rec.date = '';
+    else if (!rec.date) rec.date = todayISO();
+    saveState(); renderAllergens();
+    var a = allergenByKey(key);
+    toast((a ? a.name : key) + ' · ' + ALLERGEN_STATUS[status].label + (rec.date ? ' · ' + fmtMD(rec.date) : ''));
+  }
+  function setAllergenDate(key, value) {
+    if (!state.allergens[key]) return;
+    var rec = state.allergens[key];
+    if (isISO(value)) {
+      rec.date = value;
+      if (rec.status === 'not_tried') rec.status = 'testing';
+    } else {
+      rec.date = '';
+    }
+    saveState(); renderAllergens();
   }
 
   function addShopping(e) {
@@ -625,7 +781,7 @@
     toast('Allergy trial CSV downloaded');
   }
   function doBackup() {
-    var payload = { app: 'cubeshelf', version: 1, exportedAt: new Date().toISOString(), state: state };
+    var payload = { app: 'cubeshelf', version: 2, exportedAt: new Date().toISOString(), state: state };
     downloadBlob('cubeshelf_backup_' + todayISO() + '.json', JSON.stringify(payload, null, 2), 'application/json');
     toast('JSON backup downloaded');
   }
@@ -659,24 +815,103 @@
   function clearAll() { replaceWith(function () { return defaultState(); }, 'All records cleared'); }
   function reseed() { replaceWith(function () { return seedState(); }, 'Sample data restored'); }
 
+  /* ------------------------------ printable labels ------------------------------ */
+
+  function buildLabelsHTML(today) {
+    var items = fifoSort(activeItems());
+    var unit = unitOf();
+    var html = '';
+    items.forEach(function (it) {
+      var info = expiryInfo(it, today);
+      var tex = it.texture && TEXTURES[it.texture] ? TEXTURES[it.texture].label : '';
+      var per = fmtAmount(it.grams, unit);
+      var count = it.remaining;
+      for (var i = 0; i < count; i++) {
+        html += '<div class="label-card" data-label-item="' + esc(it.id) + '">' +
+          '<div class="lc-name">' + esc(it.name) + '</div>' +
+          '<div class="lc-row"><span>' + (it.kind === 'cube' ? 'Frozen ' : 'Opened ') + esc(fmtMD(it.frozenDate)) + '</span><span>Use by <strong>' + esc(fmtMD(info.expire)) + '</strong></span></div>' +
+          '<div class="lc-row"><span>' + esc(per) + (it.kind === 'cube' ? ' cube' : ' portion') + '</span>' +
+          (tex ? '<span>' + esc(tex) + '</span>' : '') +
+          '<span class="lc-count">' + (i + 1) + '/' + count + '</span></div>' +
+          '</div>';
+      }
+    });
+    return html;
+  }
+  function openPrintLabels() {
+    var today = todayISO();
+    var items = activeItems();
+    if (!items.length) { toast('No cubes in the freezer to label yet.'); return; }
+    var count = items.reduce(function (s, i) { return s + i.remaining; }, 0);
+    var sheet = $('#labelSheet');
+    sheet.innerHTML = '<div class="ls-head">CubeShelf · Freezer labels · ' + esc(fmtLongDate(today)) + ' · ' + count + ' label' + (count === 1 ? '' : 's') + ' · cut along dotted lines</div>' + buildLabelsHTML(today);
+    sheet.setAttribute('aria-hidden', 'false');
+    document.body.classList.add('label-print');
+    try { window.print(); } catch (e) { /* ignore */ }
+    toast('Label sheet ready · ' + count + ' label' + (count === 1 ? '' : 's') + ' · use your browser print dialog');
+  }
+  window.addEventListener('afterprint', function () {
+    document.body.classList.remove('label-print');
+    var sheet = $('#labelSheet');
+    if (sheet) sheet.setAttribute('aria-hidden', 'true');
+  });
+
   /* ------------------------------ render: freezer ------------------------------ */
 
   function renderStats(today) {
     var active = activeItems();
     var cubes = active.filter(function (i) { return i.kind === 'cube'; }).reduce(function (s, i) { return s + i.remaining; }, 0);
+    var cubeGrams = active.filter(function (i) { return i.kind === 'cube'; }).reduce(function (s, i) { return s + (Number(i.grams) || 0) * i.remaining; }, 0);
     var urgent = active.filter(function (i) { return expiryInfo(i, today).level === 'red'; }).length;
     var todayTaken = state.pendings.filter(function (p) { return p.date === today; }).reduce(function (s, p) { return s + p.qty; }, 0);
     $('#statCubes').textContent = String(cubes);
+    var wEl = $('#statWeight');
+    if (wEl) wEl.textContent = cubes ? ('≈ ' + fmtAmount(cubeGrams)) : 'empty';
+    var ul = $('#statUrgentLabel');
+    if (ul) ul.textContent = 'Due in ' + shelfMode().red + ' days';
     $('#statUrgent').textContent = String(urgent);
     $('#statToday').textContent = String(todayTaken);
   }
 
+  function renderUnits() {
+    var cur = unitOf();
+    var seg = $('#unitSeg');
+    if (seg) {
+      seg.innerHTML = UNITS.map(function (u) {
+        var on = u.unit === cur;
+        return '<button type="button" class="seg-btn unit-btn' + (on ? ' is-active' : '') + '" data-unit="' + esc(u.unit) + '" aria-pressed="' + on + '" title="' + esc(u.hint || u.label) + '">' + esc(u.label) + '</button>';
+      }).join('');
+    }
+    var hint = $('#unitHint');
+    if (hint) {
+      var curDef = UNITS.filter(function (u) { return u.unit === cur; })[0];
+      hint.textContent = curDef && curDef.hint ? curDef.hint : ('1 ' + cur + ' = ' + UNIT_GRAMS[cur] + ' g');
+    }
+    updateSizeHint();
+  }
+
   function renderShelf() {
-    $$('.shelf-seg .seg-btn').forEach(function (b) {
-      var on = b.dataset.shelf === state.settings.shelfLife;
-      b.classList.toggle('is-active', on);
-      b.setAttribute('aria-pressed', String(on));
-    });
+    var cur = state.settings.shelfLife;
+    var seg = $('#shelfSeg');
+    if (seg) {
+      seg.innerHTML = SHELF_OPTIONS.map(function (o) {
+        var on = o.mode === cur;
+        var full = o.label || ((o.main || o.days + ' days') + ' (' + (o.sub || '') + ')');
+        return '<button type="button" class="seg-btn shelf-opt' + (on ? ' is-active' : '') + '" data-shelf="' + esc(o.mode) + '" aria-pressed="' + on + '" aria-label="' + esc(full) + '" title="' + esc(full) + '">' +
+          '<span class="so-main">' + esc(o.main || o.label) + '</span>' +
+          '<span class="so-sub">' + esc(o.sub || (o.days + ' days')) + '</span></button>';
+      }).join('');
+    }
+    var m = shelfMode();
+    var lr = $('#legendRed'), la = $('#legendAmber'), ln = $('#legendNote');
+    if (lr) lr.textContent = 'D-' + m.red + ' red';
+    if (la) la.textContent = 'D-' + m.amber + ' amber';
+    if (ln) ln.textContent = 'FIFO order';
+    var src = $('#shelfSource');
+    if (src) {
+      src.innerHTML = 'Basis: <a href="' + esc(SHELF_SOURCE_URL) + '" target="_blank" rel="noopener">FoodSafety.gov — Children Under Five</a> · 1–2 days fridge · 1–2 months freezer';
+    }
+    renderUnits();
   }
 
   function pendingRowHTML(p) {
@@ -713,17 +948,20 @@
     var info = expiryInfo(it, today);
     var cat = CATS[it.category];
     var pct = it.total > 0 ? Math.round((it.remaining / it.total) * 100) : 0;
-    return '<article class="item-card cat-' + it.category + '" data-item-id="' + esc(it.id) + '" data-kind="' + it.kind + '">' +
+    var tex = it.texture && TEXTURES[it.texture] ? TEXTURES[it.texture] : null;
+    return '<article class="item-card cat-' + it.category + '" data-item-id="' + esc(it.id) + '" data-kind="' + it.kind + '" data-texture="' + esc(it.texture || '') + '">' +
       '<div class="item-main">' +
         '<div class="item-top">' +
           '<span class="cat-badge">' + cat.emoji + ' ' + cat.label + '</span>' +
           (it.kind === 'direct' ? '<span class="kind-badge">Fresh · not a cube</span>' : '') +
+          (tex ? '<span class="tex-badge tex-' + it.texture + '">' + tex.emoji + ' ' + esc(tex.label) + '</span>' : '') +
           '<span class="dday dday-' + info.level + '" data-level="' + info.level + '">' + info.badge + ' · ' + info.levelLabel + '</span>' +
         '</div>' +
         '<h3 class="item-name">' + esc(it.name) + '</h3>' +
         '<div class="item-meta">' +
           '<span>' + (it.kind === 'cube' ? 'Frozen ' : 'Received ') + fmtMD(it.frozenDate) + '</span>' +
           '<span>Use by ' + fmtMD(info.expire) + ' (' + info.shelf + '-day limit)</span>' +
+          '<span class="amount-meta"><strong>' + esc(fmtAmount(it.grams)) + '</strong> per ' + (it.kind === 'cube' ? 'cube' : 'portion') + ' · ' + esc(fmtAmount(it.grams * it.remaining)) + ' left</span>' +
           '<span><strong>' + it.remaining + '</strong> of ' + it.total + ' left</span>' +
           (it.memo ? '<span>Note: ' + esc(it.memo) + '</span>' : '') +
         '</div>' +
@@ -738,19 +976,28 @@
 
   function renderFreezer(today) {
     var active = fifoSort(activeItems());
-    var filtered = catFilter === 'all' ? active : active.filter(function (i) { return i.category === catFilter; });
+    var filtered = active.filter(function (i) {
+      var catOk = catFilter === 'all' || i.category === catFilter;
+      var texOk = texFilter === 'all' || i.texture === texFilter;
+      return catOk && texOk;
+    });
     var list = $('#freezerList'), empty = $('#freezerEmpty');
     list.innerHTML = filtered.map(function (it) { return itemCardHTML(it, today); }).join('');
     if (!filtered.length) {
       empty.hidden = false;
       empty.innerHTML = active.length
-        ? 'No foods in this category right now. Try another category.'
+        ? 'No foods match these filters right now. Try another category or texture.'
         : 'Freezer is empty. Tap <strong>＋ Add food</strong> to add your first cubes.';
     } else {
       empty.hidden = true;
     }
     $$('#catFilter .mini-chip').forEach(function (b) {
       var on = b.dataset.cat === catFilter;
+      b.classList.toggle('is-active', on);
+      b.setAttribute('aria-pressed', String(on));
+    });
+    $$('#texFilter .mini-chip').forEach(function (b) {
+      var on = b.dataset.texFilter === texFilter;
       b.classList.toggle('is-active', on);
       b.setAttribute('aria-pressed', String(on));
     });
@@ -775,6 +1022,42 @@
         '<button type="button" class="btn-restore" data-restore="' + esc(it.id) + '" aria-label="' + esc(it.name) + ' restore">↩ Restore</button>' +
         '</div>';
     }).join('');
+  }
+
+  /* ------------------------------ render: allergen tracker ------------------------------ */
+
+  function allergenRowHTML(a) {
+    var rec = state.allergens[a.key] || { status: 'not_tried', date: '' };
+    var on = rec.status || 'not_tried';
+    return '<div class="alg-row' + (on !== 'not_tried' ? ' is-set' : '') + ' alg-state-' + on + '" data-allergen="' + esc(a.key) + '">' +
+      '<div class="alg-top">' +
+        '<span class="alg-name"><span class="alg-emoji" aria-hidden="true">' + a.emoji + '</span>' + esc(a.name) + '</span>' +
+        '<span class="alg-date-wrap"><span class="alg-date-label" aria-hidden="true">Date</span>' +
+        '<input type="date" class="alg-date" data-alg-date="' + esc(a.key) + '" value="' + esc(rec.date || '') + '" aria-label="' + esc(a.name) + ' introduction date"></span>' +
+      '</div>' +
+      '<div class="alg-opts" role="group" aria-label="' + esc(a.name) + ' status">' +
+        ALLERGEN_KEYS.map(function (k) {
+          var active = on === k;
+          return '<button type="button" class="alg-btn alg-' + k + (active ? ' is-active' : '') + '" data-alg-status="' + k + '" data-alg-key="' + esc(a.key) + '" aria-pressed="' + active + '">' + ALLERGEN_STATUS[k].label + '</button>';
+        }).join('') +
+      '</div>' +
+      '</div>';
+  }
+
+  function renderAllergens() {
+    var list = $('#allergenList');
+    if (!list) return;
+    list.innerHTML = ALLERGENS.map(allergenRowHTML).join('');
+    var tried = 0, safe = 0, testing = 0, watch = 0;
+    ALLERGENS.forEach(function (a) {
+      var rec = state.allergens[a.key] || { status: 'not_tried', date: '' };
+      if (rec.status !== 'not_tried') tried++;
+      if (rec.status === 'safe') safe++;
+      if (rec.status === 'testing') testing++;
+      if (rec.status === 'watch') watch++;
+    });
+    var sum = $('#allergenSummary');
+    if (sum) sum.textContent = tried + ' of ' + ALLERGENS.length + ' introduced · ' + safe + ' safe so far · ' + testing + ' testing · ' + watch + ' watch';
   }
 
   /* ------------------------------ render: log ------------------------------ */
@@ -912,6 +1195,12 @@
           '</div>';
       });
     }
+    html += '<div class="summary-card" data-summary-allergens="1"><h4>FDA Top 9 allergens</h4><div class="summary-recent">' +
+      ALLERGENS.map(function (a) {
+        var rec = state.allergens[a.key] || { status: 'not_tried', date: '' };
+        var txt = rec.status === 'not_tried' ? 'Not tried' : (ALLERGEN_STATUS[rec.status].label + (rec.date ? ' · ' + fmtMD(rec.date) : ''));
+        return '<span>' + a.emoji + ' ' + esc(a.name) + ' · ' + esc(txt) + '</span>';
+      }).join('') + '</div></div>';
     var recentFrom = addDays(today, -13);
     var recentNames = [];
     state.logs.filter(function (l) { return l.date >= recentFrom && l.date <= today; })
@@ -986,6 +1275,7 @@
     renderFreezer(today);
     renderConsumed(today);
     renderLog(today);
+    renderAllergens();
     renderTests(today);
     renderShare(today);
     renderTip();
@@ -1024,6 +1314,35 @@
     window.scrollTo(0, 0);
   }
 
+  function renderTexPicks() {
+    $$('#texPicks .tex-pick').forEach(function (b) {
+      var on = b.dataset.texPick === addTexture;
+      b.classList.toggle('is-active', on);
+      b.setAttribute('aria-pressed', String(on));
+    });
+  }
+  function setAddTexture(key) {
+    if (key && !TEXTURES[key]) return;
+    addTexture = (addTexture === key) ? '' : (key || '');
+    renderTexPicks();
+  }
+  function updateSizeHint() {
+    var unit = unitOf();
+    var label = $('#addSizeLabel'), unitEl = $('#addSizeUnit'), eq = $('#addSizeEq'), input = $('#addSize');
+    if (!input) return;
+    var isDirect = addKind === 'direct';
+    if (label) label.textContent = (isDirect ? 'Portion size' : 'Size per cube') + ' (' + unit + ')';
+    if (unitEl) unitEl.textContent = unit;
+    var step = unit === 'oz' ? 0.5 : (unit === 'tbsp' ? 1 : 5);
+    input.setAttribute('step', String(step));
+    var val = parseFloat(input.value);
+    if (!(val > 0)) val = Math.round(gramsTo(DEFAULT_CUBE_GRAMS, unit) * 10) / 10;
+    if (eq) {
+      var g = gramsFromUnit(val, unit);
+      eq.textContent = '≈ ' + (Math.abs(g - Math.round(g)) < 0.05 ? Math.round(g) : (Math.round(g * 10) / 10)) + ' g';
+    }
+  }
+
   function openAddSheet() {
     $('#addForm').reset();
     $('#addError').hidden = true;
@@ -1033,6 +1352,10 @@
       b.classList.toggle('is-active', on); b.setAttribute('aria-pressed', String(on));
     });
     $('#addDate').value = todayISO();
+    addTexture = '';
+    setAddTexture('puree');
+    var unit = unitOf();
+    $('#addSize').value = String(Math.round(gramsTo(DEFAULT_CUBE_GRAMS, unit) * 10) / 10);
     setAddKind('cube');
     openSheet('addSheet');
     setTimeout(function () { try { $('#addName').focus(); } catch (e) {} }, 60);
@@ -1052,6 +1375,7 @@
     var countInput = $('#addCount');
     if (isDirect && (countInput.value === '6' || !countInput.value)) countInput.value = '1';
     if (!isDirect && countInput.value === '1' && !countInput.dataset.touched) countInput.value = '6';
+    updateSizeHint();
   }
 
   function setAddCat(cat) {
@@ -1059,7 +1383,8 @@
     addCat = cat;
     $$('#catPicks .cat-pick').forEach(function (b) {
       var on = b.dataset.cat === cat;
-      b.classList.toggle('is-active', on); b.setAttribute('aria-pressed', String(on));
+      b.classList.toggle('is-active', on);
+      b.setAttribute('aria-pressed', String(on));
     });
   }
 
@@ -1069,11 +1394,15 @@
     detailItemId = id;
     var info = expiryInfo(it);
     var cat = CATS[it.category];
+    var tex = it.texture && TEXTURES[it.texture] ? TEXTURES[it.texture] : null;
     $('#itemSheetTitle').textContent = it.name;
     $('#itemSheetBody').innerHTML = '<div class="summary-card">' +
       '<h4>' + cat.emoji + ' ' + cat.label + (it.kind === 'direct' ? ' · Fresh food' : ' · Cube') + '</h4>' +
       '<div class="summary-day-row"><span class="sd-label">' + (it.kind === 'cube' ? 'Frozen on' : 'Received on') + '</span><span>' + fmtLongDate(it.frozenDate) + '</span></div>' +
       '<div class="summary-day-row"><span class="sd-label">Use by</span><span>' + fmtLongDate(info.expire) + ' · ' + info.badge + ' (' + info.levelLabel + ')</span></div>' +
+      '<div class="summary-day-row"><span class="sd-label">Per ' + (it.kind === 'cube' ? 'cube' : 'portion') + '</span><span>' + esc(amountWithAlt(it.grams)) + '</span></div>' +
+      '<div class="summary-day-row"><span class="sd-label">Amount left</span><span>' + esc(fmtAmount(it.grams * it.remaining)) + ' · ' + it.remaining + ' × ' + esc(fmtAmount(it.grams)) + '</span></div>' +
+      '<div class="summary-day-row"><span class="sd-label">Texture</span><span>' + (tex ? tex.emoji + ' ' + esc(tex.label) : '—') + '</span></div>' +
       '<div class="summary-day-row"><span class="sd-label">Left</span><span>' + it.remaining + ' / ' + it.total + '</span></div>' +
       (it.memo ? '<p class="s-note">Note: ' + esc(it.memo) + '</p>' : '') +
       '</div>';
@@ -1119,6 +1448,7 @@
   function handleAction(action, el) {
     switch (action) {
       case 'open-add': openAddSheet(); break;
+      case 'print-labels': openPrintLabels(); break;
       case 'take': takeOne(el.dataset.id); break;
       case 'detail': openItemSheet(el.dataset.id); break;
       case 'item-delete': if (el.dataset.id) deleteItem(el.dataset.id); break;
@@ -1145,22 +1475,33 @@
     if (el.dataset.tab) { switchTab(el.dataset.tab); return; }
     if (el.dataset.close) { closeSheet(el.dataset.close); return; }
     if (el.dataset.shelf) {
-      if (state.settings.shelfLife !== el.dataset.shelf) {
-        state.settings.shelfLife = el.dataset.shelf === 'home14' ? 'home14' : 'std7';
+      var nextShelf = migrateShelf(el.dataset.shelf);
+      if (state.settings.shelfLife !== nextShelf) {
+        state.settings.shelfLife = nextShelf;
         saveState(); renderAll();
-        toast(el.dataset.shelf === 'home14' ? 'Storage limit set to 14-day home' : 'Storage limit set to 7-day guideline');
+        var sm = shelfMode();
+        toast('Freezer storage limit: ' + (sm.label || sm.main));
+      }
+      return;
+    }
+    if (el.dataset.unit) {
+      if (state.settings.unit !== el.dataset.unit && UNIT_GRAMS[el.dataset.unit]) {
+        state.settings.unit = el.dataset.unit;
+        saveState(); renderAll();
+        toast('Cube size unit: ' + el.dataset.unit + ' (1 ' + el.dataset.unit + ' = ' + UNIT_GRAMS[el.dataset.unit] + ' g)');
       }
       return;
     }
     if (el.dataset.kind) { setAddKind(el.dataset.kind); return; }
     if (el.dataset.q) {
       $('#addName').value = el.dataset.q;
-      // auto category hint for quick names
       var map = { 'Sweet potato': 'grain', 'Beef': 'protein', 'Chicken': 'protein', 'Broccoli': 'veggie', 'Carrot': 'veggie', 'Zucchini': 'veggie', 'Apple': 'fruit', 'Banana': 'fruit', 'Puffs': 'snack' };
       if (map[el.dataset.q]) setAddCat(map[el.dataset.q]);
       return;
     }
     if (el.classList.contains('cat-pick')) { setAddCat(el.dataset.cat); return; }
+    if (el.dataset.texPick) { setAddTexture(el.dataset.texPick); return; }
+    if (el.dataset.texFilter) { texFilter = el.dataset.texFilter; renderFreezer(todayISO()); return; }
     if (el.classList.contains('mini-chip') && el.dataset.cat) {
       catFilter = el.dataset.cat; renderFreezer(todayISO()); return;
     }
@@ -1173,14 +1514,18 @@
     if (el.dataset.testDay) { openDaySheet(el.dataset.testId, Number(el.dataset.testDay)); return; }
     if (el.dataset.order) { moveTest(el.dataset.testId, Number(el.dataset.order)); return; }
     if (el.dataset.delTest) { deleteTest(el.dataset.delTest); return; }
+    if (el.dataset.algStatus) { setAllergenStatus(el.dataset.algKey, el.dataset.algStatus); return; }
     if (el.dataset.manualDel) { removeShopping(el.dataset.manualDel); return; }
     if (el.dataset.restore) { restoreItem(el.dataset.restore); return; }
   });
 
   document.addEventListener('change', function (e) {
     var el = e.target;
-    if (el && el.dataset && el.dataset.logEdit) {
+    if (!el || !el.dataset) return;
+    if (el.dataset.logEdit) {
       updateLogIntake(el.dataset.logEdit, el.value);
+    } else if (el.dataset.algDate) {
+      setAllergenDate(el.dataset.algDate, el.value);
     }
   });
 
@@ -1188,6 +1533,7 @@
   $('#testForm').addEventListener('submit', startTest);
   $('#shopForm').addEventListener('submit', addShopping);
   $('#daySaveBtn').addEventListener('click', saveDay);
+  $('#addSize').addEventListener('input', updateSizeHint);
   $('#countMinus').addEventListener('click', function () {
     var inp = $('#addCount'); inp.dataset.touched = '1';
     inp.value = String(Math.max(1, (parseInt(inp.value, 10) || 1) - 1));
@@ -1223,7 +1569,7 @@
   $('#addDate').value = todayISO();
   $('#testStart').value = todayISO();
   $('#babyName').value = state.settings.babyName;
-  saveState(); /* persist seed on first visit */
+  saveState(); /* persist seed on first visit (and migrated settings) */
   renderAll();
   switchTab('freezer');
 })();

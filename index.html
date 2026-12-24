@@ -5,8 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#FBF8F0">
   <title>CubeShelf — Baby Food Cube &amp; Freezer Inventory Tracker | Free Baby Food Log</title>
-  <meta name="description" content="Organize baby food cubes and freezer portions with a FIFO D-day traffic light (red / amber / green). Log cubes taken separately from how much baby actually ate (ate all / half / a little / refused). 3-day allergy trial, pediatrician-ready summary &amp; CSV, copy-ready daily menu and shopping list, JSON backup. Free, no login, no install — everything stays in your browser's localStorage.">
-  <meta name="keywords" content="baby food cube tracker, baby food freezer inventory, homemade baby food storage, freezer inventory tracker, baby food FIFO, baby food d-day, baby food log, 3-day allergy trial, baby food allergy tracker, pediatrician food diary, baby food CSV, baby food labels, baby food portions, freezer organizer, free baby food app, CubeShelf">
+  <meta name="description" content="Organize baby food cubes and freezer portions with a FoodSafety.gov storage limit (30 days · 60 days / 1–2 months · 14 days) and a FIFO D-day traffic light. Log cubes taken separately from how much baby actually ate (ate all / half / a little / refused). FDA Top 9 allergen tracker, 3-day allergy trial, oz / tbsp / g cube sizes, Purée · Mashed · Finger food (BLW) tags, printable freezer labels, pediatrician-ready summary &amp; CSV, copy-ready daily menu and shopping list, JSON backup. Free, no login, no install — everything stays in your browser's localStorage.">
+  <meta name="keywords" content="baby food cube tracker, baby food freezer inventory, homemade baby food storage, FoodSafety.gov baby food, how long does baby food last in the freezer, baby food freezer inventory tracker, freezer inventory tracker, baby food FIFO, baby food d-day, baby food log, FDA top 9 allergens, baby allergen tracker, baby food allergy tracker, 3-day allergy trial, baby-led weaning tracker, baby food texture, printable freezer labels, pediatrician food diary, baby food CSV, baby food portions, oz tbsp grams baby food, freezer organizer, free baby food app, CubeShelf">
   <meta name="author" content="koreansumilim.github.io">
   <meta name="robots" content="index, follow">
   <meta name="google-site-verification" content="mgAqCzNkf-Hafx-MFRhesnmiX5JUXHTx2pTtI01GIb0" />
@@ -15,7 +15,7 @@
   <meta property="og:site_name" content="CubeShelf">
   <meta property="og:locale" content="en_US">
   <meta property="og:title" content="CubeShelf — Baby Food Cube &amp; Freezer Inventory Tracker">
-  <meta property="og:description" content="Keep baby food cubes in first-in, first-out order with a D-day traffic light, and log what you take separately from how much baby ate. 3-day allergy trial, pediatrician-ready CSV, shareable menu, JSON backup — free.">
+  <meta property="og:description" content="Keep baby food cubes in first-in, first-out order with a FoodSafety.gov storage limit and D-day traffic light, log what you take separately from how much baby ate, tick off the FDA Top 9 allergens, and print freezer labels — free.">
   <meta property="og:url" content="https://koreansumilim.github.io/baby-food-cube-tracker-en/">
   <meta property="og:image" content="https://koreansumilim.github.io/baby-food-cube-tracker-en/previews/og.png">
   <meta property="og:image:width" content="1200">
@@ -23,7 +23,7 @@
   <meta property="og:image:alt" content="CubeShelf — baby food cubes, labeled and sorted at a glance">
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:title" content="CubeShelf — Baby Food Cube &amp; Freezer Inventory Tracker">
-  <meta name="twitter:description" content="FIFO D-day traffic light for baby food cubes, separate taken-vs-eaten logging, 3-day allergy trial, and a pediatrician-ready CSV. Free web tool.">
+  <meta name="twitter:description" content="FIFO D-day traffic light with FoodSafety.gov storage limits, FDA Top 9 allergen tracker, oz / tbsp / g sizes, BLW texture tags, printable freezer labels, and a pediatrician-ready CSV. Free web tool.">
   <meta name="twitter:image" content="https://koreansumilim.github.io/baby-food-cube-tracker-en/previews/og.png">
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
@@ -53,8 +53,12 @@
       "featureList": [
         "Log cubes taken separately from how much baby actually ate (ate all, half, a little, refused)",
         "3-second Undo toast and restore list for finished or deleted foods",
-        "D-2 red, D-4 amber, plenty green traffic light with first-in, first-out (FIFO) sorting",
-        "7-day guideline or 14-day home storage limit selector",
+        "FoodSafety.gov storage limit selector: 30 days (1 month · best quality), 60 days (2 months · FoodSafety.gov), or 14 days (short), with a D-day traffic light that scales to the limit",
+        "FDA Top 9 allergen tracker: milk, egg, peanut, tree nuts, soy, wheat, fish, shellfish, sesame",
+        "Cube size units: oz (1 oz ≈ 30 g), tbsp (1 tbsp ≈ 15 g), or g",
+        "Texture and stage tags: Purée, Mashed, Finger food (BLW)",
+        "Printable freezer label sheet: one label per cube with name, frozen date, use-by date, amount, and texture",
+        "Under-12-months safety check: no honey, no choking hazards, no added salt or sugar, safe thaw and reheat",
         "Category colors for grains, protein, veggies, fruit, and snacks, plus direct fresh foods",
         "3-day allergy trial with one-screen pediatrician summary and CSV download",
         "JSON backup and restore, plus one-tap copy of today's menu and this week's shopping list"
@@ -92,7 +96,7 @@
           "name": "How do the storage limits work?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "Use the selector at the top of the Freezer tab to switch between the 7-day guideline and the 14-day home setting. Every cube's D-day and traffic-light color (red at D-2 or less, amber at D-3 to D-4, green at D-5 or more) recalculates instantly, and cubes are sorted first-in, first-out (FIFO)."
+            "text": "The selector at the top of the Freezer tab follows the FoodSafety.gov guideline for homemade baby food (1–2 days in the fridge, 1–2 months in the freezer): 30 days (1 mo · best quality, the default), 60 days (2 mo · FoodSafety.gov), or 14 days (short storage). Every cube's D-day and traffic-light color recalculates instantly, and cubes are sorted first-in, first-out (FIFO). The thresholds scale with the limit you pick: D-5 red and D-10 amber on the 30-day setting, D-7 and D-14 on 60 days, D-2 and D-4 on 14 days. Fresh (non-cube) foods keep their own 1–7 day limit."
           }
         },
         {
@@ -124,7 +128,31 @@
           "name": "Does this tool replace medical advice?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "No. Storage limits are general organization guidance inspired by CDC and AAP infant food safety information (refrigerate homemade baby food 1 to 2 days, freeze 1 to 2 months, never refreeze thawed food, discard leftovers after a feeding). This tool is for organization only and does not replace pediatric medical advice. If you suspect an allergic reaction, contact your pediatrician right away."
+            "text": "No. Storage limits follow general FoodSafety.gov and CDC/AAP infant food guidance (refrigerate homemade baby food 1 to 2 days, freeze 1 to 2 months, never refreeze thawed food, discard leftovers after a feeding). This tool is for organization only and does not replace pediatric medical advice. If you suspect an allergic reaction, contact your pediatrician right away."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "What does the FDA Top 9 allergen tracker do?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "The Allergy tab lists the nine major food allergens the FDA requires labeling for: milk, egg, peanut, tree nuts, soy, wheat, fish, shellfish, and sesame. Tap a status for each one — Not tried, Testing, Safe so far, or Watch — and add the date you introduced it. It sits beside the 3-day trial so you get a quick overview and can still record day-by-day intake and reactions for new foods."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Can I print freezer labels?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "In the Freezer tab, tap Print labels. CubeShelf builds a printable sheet with one label per cube still in the freezer — food name, frozen date, use-by date, amount per cube, and texture — laid out in a grid you can cut along dotted lines. Use your browser's print dialog to print on paper or sticker sheets."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Can I use oz, tbsp, or grams for cube sizes?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Yes. Pick oz (default; 1 oz ≈ 30 g), tbsp (1 tbsp ≈ 15 g), or g at the top of the Freezer tab. Enter each cube's size in that unit when you add food, and the amount per cube, the amount left, and the total weight update everywhere."
           }
         }
       ]
@@ -151,33 +179,52 @@
 
     <p class="safety-note" role="note">
       <span class="safety-icon" aria-hidden="true">🌡️</span>
-      <span>Storage tips follow general CDC/AAP infant food guidance (homemade baby food: 1–2 days in the fridge, 1–2 months in the freezer; never refreeze thawed food; discard leftovers after a feeding). This tool is for organization only and does not replace pediatric medical advice.</span>
+      <span>Storage tips follow FoodSafety.gov and CDC/AAP infant food guidance (homemade baby food: 1–2 days in the fridge, 1–2 months in the freezer; never refreeze thawed food; discard leftovers after a feeding). This tool is for organization only and does not replace pediatric medical advice.</span>
     </p>
+
+    <!-- Bottom tab bar -->
+    <nav class="tabbar" role="tablist" aria-label="CubeShelf sections">
+      <button type="button" class="tab-btn is-active" id="tab-freezer" role="tab" aria-selected="true" aria-controls="panel-freezer" data-tab="freezer">
+        <span class="tab-icon" aria-hidden="true">🧊</span><span class="tab-label">Freezer</span>
+      </button>
+      <button type="button" class="tab-btn" id="tab-log" role="tab" aria-selected="false" aria-controls="panel-log" data-tab="log">
+        <span class="tab-icon" aria-hidden="true">📒</span><span class="tab-label">Log</span>
+      </button>
+      <button type="button" class="tab-btn" id="tab-test" role="tab" aria-selected="false" aria-controls="panel-test" data-tab="test">
+        <span class="tab-icon" aria-hidden="true">🩺</span><span class="tab-label">Allergy</span>
+      </button>
+      <button type="button" class="tab-btn" id="tab-share" role="tab" aria-selected="false" aria-controls="panel-share" data-tab="share">
+        <span class="tab-icon" aria-hidden="true">📤</span><span class="tab-label">Share</span>
+      </button>
+    </nav>
 
     <main id="appMain">
       <!-- ============================ FREEZER ============================ -->
       <section class="panel" id="panel-freezer" role="tabpanel" aria-labelledby="tab-freezer" data-panel="freezer">
         <div class="stat-strip" id="statStrip" aria-label="Freezer summary">
-          <div class="stat stat-peach"><span class="stat-num" id="statCubes">0</span><span class="stat-label">Cubes in freezer</span></div>
-          <div class="stat stat-red"><span class="stat-num" id="statUrgent">0</span><span class="stat-label">Due in 2 days</span></div>
+          <div class="stat stat-peach"><span class="stat-num" id="statCubes">0</span><span class="stat-label">Cubes in freezer</span><span class="stat-sub" id="statWeight"></span></div>
+          <div class="stat stat-red"><span class="stat-num" id="statUrgent">0</span><span class="stat-label" id="statUrgentLabel">Due soon</span></div>
           <div class="stat stat-sage"><span class="stat-num" id="statToday">0</span><span class="stat-label">Taken today</span></div>
         </div>
 
         <section class="shelf-box" aria-labelledby="shelfTitle">
           <div class="shelf-head">
-            <h2 id="shelfTitle">Storage limit</h2>
+            <h2 id="shelfTitle">Freezer storage limit</h2>
             <span class="shelf-hint">D-day recalculates instantly</span>
           </div>
-          <div class="seg shelf-seg" role="group" aria-label="Storage limit">
-            <button type="button" class="seg-btn is-active" data-shelf="std7" aria-pressed="true">7-day guideline</button>
-            <button type="button" class="seg-btn" data-shelf="home14" aria-pressed="false">14-day home</button>
-          </div>
+          <div class="seg shelf-seg" id="shelfSeg" role="group" aria-label="Freezer storage limit"></div>
           <p class="signal-legend">
-            <span class="dday dday-red">D-2 red</span>
-            <span class="dday dday-orange">D-4 amber</span>
+            <span class="dday dday-red" id="legendRed">D-5 red</span>
+            <span class="dday dday-orange" id="legendAmber">D-10 amber</span>
             <span class="dday dday-green">Plenty green</span>
-            <span class="legend-note">Sorted first-in, first-out (FIFO)</span>
+            <span class="legend-note" id="legendNote">FIFO order</span>
           </p>
+          <p class="shelf-source" id="shelfSource"></p>
+          <div class="unit-row">
+            <span class="unit-title" id="unitTitle">Units</span>
+            <div class="seg unit-seg" id="unitSeg" role="group" aria-label="Cube size unit"></div>
+            <span class="unit-hint" id="unitHint"></span>
+          </div>
         </section>
 
         <section class="pending-box" id="pendingBox" aria-labelledby="pendingTitle" hidden>
@@ -189,7 +236,10 @@
         </section>
 
         <div class="freezer-toolbar">
-          <button type="button" class="btn-add" id="openAddBtn" data-action="open-add">＋ Add food</button>
+          <div class="toolbar-top">
+            <button type="button" class="btn-add" id="openAddBtn" data-action="open-add">＋ Add food</button>
+            <button type="button" class="btn-label" id="printLabelsBtn" data-action="print-labels" aria-label="Print freezer labels for the cubes in the freezer">🏷️ Print labels</button>
+          </div>
           <div class="cat-filter" id="catFilter" role="group" aria-label="Filter by category">
             <button type="button" class="mini-chip is-active" data-cat="all" aria-pressed="true">All</button>
             <button type="button" class="mini-chip" data-cat="grain" aria-pressed="false">🌾 Grains</button>
@@ -197,6 +247,12 @@
             <button type="button" class="mini-chip" data-cat="veggie" aria-pressed="false">🥦 Veggies</button>
             <button type="button" class="mini-chip" data-cat="fruit" aria-pressed="false">🍎 Fruit</button>
             <button type="button" class="mini-chip" data-cat="snack" aria-pressed="false">🍪 Snacks</button>
+          </div>
+          <div class="tex-filter" id="texFilter" role="group" aria-label="Filter by texture">
+            <button type="button" class="mini-chip is-active" data-tex-filter="all" aria-pressed="true">All textures</button>
+            <button type="button" class="mini-chip" data-tex-filter="puree" aria-pressed="false">🥣 Purée</button>
+            <button type="button" class="mini-chip" data-tex-filter="mashed" aria-pressed="false">🥔 Mashed</button>
+            <button type="button" class="mini-chip" data-tex-filter="finger" aria-pressed="false">✋ Finger food (BLW)</button>
           </div>
         </div>
 
@@ -242,6 +298,31 @@
       <!-- ============================ ALLERGY ============================ -->
       <section class="panel" id="panel-test" role="tabpanel" aria-labelledby="tab-test" data-panel="test" hidden>
         <div class="panel-head">
+          <h2>Allergy &amp; allergen tracker</h2>
+          <p>Tick off the FDA Top 9 allergens as you introduce them, and run a 3-day trial to record intake and reactions day by day.</p>
+        </div>
+
+        <section class="card-soft allergen-card" id="allergenCard" aria-labelledby="allergenTitle">
+          <div class="allergen-head">
+            <h3 id="allergenTitle">FDA Top 9 allergen tracker</h3>
+            <p class="allergen-sub" id="allergenSummary"></p>
+          </div>
+          <div id="allergenList" class="allergen-list"></div>
+          <p class="hint">AAP guidance: introduce common allergens around 6 months, one at a time, and keep offering them regularly. If you notice a reaction, stop that food and call your pediatrician.</p>
+        </section>
+
+        <details class="safety-card" id="under12Card">
+          <summary><span class="sc-badge">Under 12 months</span> Safety check — 4 things to remember</summary>
+          <ul class="sc-list">
+            <li><strong>No honey under 12 months.</strong> Honey can contain spores that cause infant botulism — wait until after the first birthday.</li>
+            <li><strong>No whole nuts or choking hazards.</strong> Skip whole nuts, popcorn, whole grapes, raw hard carrot and big chunks. Serve smooth nut butter thinned into food, or finely ground nuts, and soft, mashable pieces.</li>
+            <li><strong>No added salt or sugar.</strong> Cook without salt, sugar or sweeteners. Herbs and mild spices are fine.</li>
+            <li><strong>Thaw and reheat safely.</strong> Heat through, stir well, and test that it is lukewarm (not hot) before feeding. Discard leftovers after a feeding and never refreeze thawed food.</li>
+          </ul>
+          <p class="sc-source">General guidance from <a href="https://www.foodsafety.gov/people-at-risk/children-under-five" target="_blank" rel="noopener">FoodSafety.gov — Children Under Five</a> and <a href="https://www.cdc.gov/infant-toddler-nutrition/index.html" target="_blank" rel="noopener">CDC</a>. This tool is for organization only and does not replace pediatric medical advice.</p>
+        </details>
+
+        <div class="panel-head sub-head">
           <h2>3-day allergy trial</h2>
           <p>Offer a new food for three days and record intake, reactions, and preference. Use the arrows to reorder.</p>
         </div>
@@ -335,7 +416,7 @@
         </details>
         <details class="faq-item">
           <summary>How do the storage limits work?</summary>
-          <p>Use the selector at the top of the Freezer tab to switch between the 7-day guideline and the 14-day home setting. Every cube's D-day and traffic-light color (red at D-2 or less, amber at D-3 to D-4, green at D-5 or more) recalculates instantly, and cubes are sorted first-in, first-out (FIFO).</p>
+          <p>The selector at the top of the Freezer tab follows the FoodSafety.gov guideline for homemade baby food (1–2 days in the fridge, 1–2 months in the freezer): 30 days (1 mo · best quality, the default), 60 days (2 mo · FoodSafety.gov), or 14 days (short storage). Every cube's D-day and traffic-light color recalculates instantly, and cubes are sorted first-in, first-out (FIFO). The thresholds scale with the limit you pick: D-5 red and D-10 amber on the 30-day setting, D-7 and D-14 on 60 days, D-2 and D-4 on 14 days. Fresh (non-cube) foods keep their own 1–7 day limit.</p>
         </details>
         <details class="faq-item">
           <summary>How does the 3-day allergy trial work?</summary>
@@ -351,7 +432,19 @@
         </details>
         <details class="faq-item">
           <summary>Does this tool replace medical advice?</summary>
-          <p>No. Storage limits are general organization guidance inspired by CDC and AAP infant food safety information (refrigerate homemade baby food 1 to 2 days, freeze 1 to 2 months, never refreeze thawed food, discard leftovers after a feeding). This tool is for organization only and does not replace pediatric medical advice. If you suspect an allergic reaction, contact your pediatrician right away.</p>
+          <p>No. Storage limits follow general FoodSafety.gov and CDC/AAP infant food guidance (refrigerate homemade baby food 1 to 2 days, freeze 1 to 2 months, never refreeze thawed food, discard leftovers after a feeding). This tool is for organization only and does not replace pediatric medical advice. If you suspect an allergic reaction, contact your pediatrician right away.</p>
+        </details>
+        <details class="faq-item">
+          <summary>What does the FDA Top 9 allergen tracker do?</summary>
+          <p>The Allergy tab lists the nine major food allergens the FDA requires labeling for: milk, egg, peanut, tree nuts, soy, wheat, fish, shellfish, and sesame. Tap a status for each one — Not tried, Testing, Safe so far, or Watch — and add the date you introduced it. It sits beside the 3-day trial so you get a quick overview and can still record day-by-day intake and reactions for new foods.</p>
+        </details>
+        <details class="faq-item">
+          <summary>Can I print freezer labels?</summary>
+          <p>In the Freezer tab, tap Print labels. CubeShelf builds a printable sheet with one label per cube still in the freezer — food name, frozen date, use-by date, amount per cube, and texture — laid out in a grid you can cut along dotted lines. Use your browser's print dialog to print on paper or sticker sheets.</p>
+        </details>
+        <details class="faq-item">
+          <summary>Can I use oz, tbsp, or grams for cube sizes?</summary>
+          <p>Yes. Pick oz (default; 1 oz ≈ 30 g), tbsp (1 tbsp ≈ 15 g), or g at the top of the Freezer tab. Enter each cube's size in that unit when you add food, and the amount per cube, the amount left, and the total weight update everywhere.</p>
         </details>
       </section>
     </main>
@@ -360,22 +453,6 @@
       <p>© 2026 CubeShelf · Baby Food Cube &amp; Freezer Inventory Tracker</p>
       <p class="footer-note">This tool is for organization only and does not replace pediatric medical advice.</p>
     </footer>
-
-    <!-- Bottom tab bar -->
-    <nav class="tabbar" role="tablist" aria-label="CubeShelf sections">
-      <button type="button" class="tab-btn is-active" id="tab-freezer" role="tab" aria-selected="true" aria-controls="panel-freezer" data-tab="freezer">
-        <span class="tab-icon" aria-hidden="true">🧊</span><span class="tab-label">Freezer</span>
-      </button>
-      <button type="button" class="tab-btn" id="tab-log" role="tab" aria-selected="false" aria-controls="panel-log" data-tab="log">
-        <span class="tab-icon" aria-hidden="true">📒</span><span class="tab-label">Log</span>
-      </button>
-      <button type="button" class="tab-btn" id="tab-test" role="tab" aria-selected="false" aria-controls="panel-test" data-tab="test">
-        <span class="tab-icon" aria-hidden="true">🩺</span><span class="tab-label">Allergy</span>
-      </button>
-      <button type="button" class="tab-btn" id="tab-share" role="tab" aria-selected="false" aria-controls="panel-share" data-tab="share">
-        <span class="tab-icon" aria-hidden="true">📤</span><span class="tab-label">Share</span>
-      </button>
-    </nav>
 
     <!-- Toast -->
     <div class="toast" id="toast" role="status" aria-live="assertive" hidden>
@@ -420,6 +497,14 @@
               <button type="button" class="cat-pick cat-snack" data-cat="snack" aria-pressed="false">🍪 Snacks</button>
             </div>
           </fieldset>
+          <fieldset class="field">
+            <legend>Texture / stage <span class="opt-note">optional · tap to pick</span></legend>
+            <div class="tex-picks" id="texPicks">
+              <button type="button" class="tex-pick tex-puree is-active" data-tex-pick="puree" aria-pressed="true">🥣 Purée</button>
+              <button type="button" class="tex-pick tex-mashed" data-tex-pick="mashed" aria-pressed="false">🥔 Mashed</button>
+              <button type="button" class="tex-pick tex-finger" data-tex-pick="finger" aria-pressed="false">✋ Finger food (BLW)</button>
+            </div>
+          </fieldset>
           <div class="field-row">
             <div class="field">
               <label for="addCount" id="addCountLabel">How many did you make?</label>
@@ -432,6 +517,14 @@
             <div class="field">
               <label for="addDate" id="addDateLabel">Frozen on</label>
               <input id="addDate" type="date">
+            </div>
+          </div>
+          <div class="field">
+            <label for="addSize" id="addSizeLabel">Size per cube (oz)</label>
+            <div class="size-row">
+              <input id="addSize" type="number" inputmode="decimal" min="0.1" max="60" step="0.5" value="1">
+              <span class="size-unit" id="addSizeUnit">oz</span>
+              <span class="size-eq" id="addSizeEq">≈ 30 g</span>
             </div>
           </div>
           <div class="field" id="directShelfField" hidden>
@@ -530,6 +623,9 @@
       </div>
     </div>
   </div>
+
+  <!-- Printable freezer label sheet (built on demand by Print labels) -->
+  <div id="labelSheet" class="label-sheet" aria-hidden="true"></div>
 
   <script src="config.js"></script>
   <script src="app.js"></script>
