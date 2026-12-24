@@ -1420,6 +1420,25 @@ button { cursor: pointer; }
 .site-footer p { margin: 0 0 5px; }
 .footer-note { color: #857C96; font-size: 0.72rem; line-height: 1.55; }
 
+/* -------------------- Add to Home Screen (a2hs.js) -------------------- */
+
+.site-footer .a2hs-slot { margin: 0 0 12px; }
+.site-footer [data-a2hs] {
+  --a2hs-bg: var(--surface);
+  --a2hs-ink: var(--sage-ink);
+  --a2hs-line: var(--sage-line);
+  --a2hs-line-strong: #86BF9E;
+  --a2hs-focus: var(--sky-dot);
+  --a2hs-shadow: 0 8px 18px -14px rgba(64, 50, 96, 0.45);
+}
+.a2hs-overlay {
+  --a2hs-sheet-bg: var(--milk);
+  --a2hs-sheet-ink: var(--ink);
+  --a2hs-cta-bg: var(--sage-ink);
+  --a2hs-cta-ink: #FFFFFF;
+  --a2hs-focus: var(--sky-dot);
+}
+
 /* ------------------------------ Modal open ------------------------------ */
 
 body.sheet-open { overflow: hidden; }
